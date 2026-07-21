@@ -1,0 +1,5 @@
+.venv/
+input/course/*
+!input/course/.json.example
+input/data
+output/
