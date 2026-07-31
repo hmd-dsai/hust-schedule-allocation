@@ -12,7 +12,7 @@ def build_schedule():
     all_intervals = []
     class_vars = {} # boolean, keys are class IDs
 
-    # Constraint 1: no overlapp
+    # Constraint 1: no overlap
 
     for crs in class_list:
         for cls in crs["classesReg"] + crs["classesTN"]:
@@ -20,19 +20,22 @@ def build_schedule():
             class_vars[class_id] = model.NewBoolVar(f'sel_{class_id}')
 
             for i, interval in enumerate(cls["intervals"]):
-                start = interval["absStart"]
-                end = interval["absEnd"]
-                dur = end - start
+                for week in cls["weeks"]:
+                    week_offset = (week - 1) * 10080
+                    
+                    start = week_offset + interval["absStart"]
+                    end = week_offset + interval["absEnd"]
+                    dur = end - start
 
-                tmp = model.NewOptionalIntervalVar(
-                    start,
-                    dur,
-                    end,
-                    class_vars[class_id], # bool var
-                    f'interval_{class_id}_{i}'
-                )
+                    tmp = model.NewOptionalIntervalVar(
+                        start,
+                        dur,
+                        end,
+                        class_vars[class_id], 
+                        f'interval_{class_id}_{i}_wk{week}'
+                    )
 
-                all_intervals.append(tmp)
+                    all_intervals.append(tmp)
 
     model.AddNoOverlap(all_intervals)
 
@@ -74,6 +77,45 @@ def build_schedule():
     return model, class_vars
 
 
+class ScheduleCollector(cp_model.CpSolverSolutionCallback):
+    def __init__(self, class_vars, limit=100):
+        cp_model.CpSolverSolutionCallback.__init__(self)
+        self._class_vars = class_vars
+        self._limit = limit
+        self._solution_count = 0
+        self.schedules = []
+
+    def on_solution_callback(self):
+        self._solution_count += 1
+        
+        selected_classes = []
+        for class_id, var in self._class_vars.items():
+            if self.Value(var):
+                selected_classes.append(class_id)
+                
+        self.schedules.append({
+            "solution_index": self._solution_count,
+            "classes": selected_classes
+        })
+        
+        if self._solution_count >= self._limit:
+            self.StopSearch()
+
+def solve_model(model, class_vars):
+    solver = cp_model.CpSolver()
+    solver.parameters.enumerate_all_solutions = True
+    collector = ScheduleCollector(class_vars, limit=500)
+    
+    print("Solving model...")
+    status = solver.Solve(model, collector)
+    
+    print(f"Status: {solver.StatusName(status)}")
+    print(f"Schedules found: {len(collector.schedules)}")
+    
+    return collector.schedules
+
 if __name__ == "__main__":
-    name, class_vars = build_schedule()
-    print("Model built")
+    model, class_vars = build_schedule()
+    print("Model built successfully.")
+    
+    schedules = solve_model(model, class_vars)
