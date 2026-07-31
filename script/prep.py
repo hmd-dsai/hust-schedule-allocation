@@ -112,7 +112,7 @@ def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
 
         # filter classes
         course_df = df[df["Mã_HP"] == obj["courseID"]]
-        notes = course_df["Ghi_chú"].fillna('')
+        notes = course_df["Ghi_chú"].fillna('').str.strip()
         mask = notes.isin(course["kw"])
         matched_df = course_df[mask]
 

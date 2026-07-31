@@ -3,3 +3,4 @@ input/course/*
 !input/course/.json.example
 input/data
 output/
+script/__pycache__
