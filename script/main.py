@@ -1,6 +1,7 @@
 from ortools.sat.python import cp_model
 import prep
 import penalties
+import export
 
 def build_schedule():
     # Configure here
@@ -120,12 +121,12 @@ if __name__ == "__main__":
     print("Model built successfully.")
     
     schedules = solve_model(model, class_vars)
-    
-    # sort solutions by penalties
-    print("Scoring and sorting schedules...")
-    ranked_schedules = penalties.sort_schedules(schedules, raw_class_list)
-    
-    # best
-    best = ranked_schedules[0]
-    print(f"\n--- BEST SCHEDULE (Score: {best['penalty_score']}) ---")
-    print(f"Classes to register: {best['classes']}")
+
+    if schedules:
+        # sort solutions by penalties
+        print("Scoring and sorting schedules...")
+        ranked_schedules = penalties.sort_schedules(schedules, raw_class_list)
+
+        export.to_markdown(ranked_schedules, raw_class_list, output_path="output/top_schedules.md", top_n=5)
+    else:
+        print("No schedules to export (Model INFEASIBLE).")
