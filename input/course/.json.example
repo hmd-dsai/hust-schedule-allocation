@@ -6,6 +6,7 @@
         {
             "courseID": "",
             "courseName": "",
+            "isRequired": true,
             "separateLTBT": false,
             "hasTN": false,
             "kw": [
