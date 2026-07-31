@@ -1,5 +1,6 @@
 from ortools.sat.python import cp_model
 import prep
+import penalties
 
 def build_schedule():
     # Configure here
@@ -74,7 +75,7 @@ def build_schedule():
             else:
                 model.AddAtMostOne(tn_vars)
 
-    return model, class_vars
+    return model, class_vars, class_list
 
 
 class ScheduleCollector(cp_model.CpSolverSolutionCallback):
@@ -115,7 +116,16 @@ def solve_model(model, class_vars):
     return collector.schedules
 
 if __name__ == "__main__":
-    model, class_vars = build_schedule()
+    model, class_vars, raw_class_list = build_schedule()
     print("Model built successfully.")
     
     schedules = solve_model(model, class_vars)
+    
+    # sort solutions by penalties
+    print("Scoring and sorting schedules...")
+    ranked_schedules = penalties.sort_schedules(schedules, raw_class_list)
+    
+    # best
+    best = ranked_schedules[0]
+    print(f"\n--- BEST SCHEDULE (Score: {best['penalty_score']}) ---")
+    print(f"Classes to register: {best['classes']}")
