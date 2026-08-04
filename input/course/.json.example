@@ -9,9 +9,8 @@
             "isRequired": true,
             "separateLTBT": false,
             "hasTN": false,
-            "kw": [
-                ""
-            ]
+            "kw": [],
+            "classIDs": []
         }
     ]
 }

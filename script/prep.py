@@ -154,13 +154,37 @@ def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
             if match:
                 obj["credits"] = int(match.group(1))
 
-        # check for wildcard (empty kw field)
-        if not course.get("kw"):
-            matched_df = course_df
-        else:
-            notes = course_df["Ghi_chú"].fillna('').str.strip()
-            mask = notes.isin(course["kw"])
+        # check for explicit class IDs
+        target_class_ids = course.get("classIDs", [])
+        
+        if target_class_ids:
+            target_ids_str = [str(c) for c in target_class_ids]
+            
+            safe_class_ids = course_df["Mã_lớp"].apply(
+                lambda x: str(int(x)) if pd.notna(x) else ""
+            )
+            
+            mask = safe_class_ids.isin(target_ids_str)
             matched_df = course_df[mask]
+            
+            # case class ID not found
+            found_ids = set(safe_class_ids[mask].unique())
+            missing_ids = set(target_ids_str) - found_ids
+            if missing_ids:
+                raise ValueError(
+                    f"CRITICAL ERROR: The requested class IDs {missing_ids} for course "
+                    f"'{obj['courseID']}' were not found in the timetable dataset. "
+                    "Please check your JSON configuration for typos."
+                )
+                
+        else:
+            # case classIDs empty or missing
+            if not course.get("kw"): # check for wildcard (empty kw field)
+                matched_df = course_df
+            else:
+                notes = course_df["Ghi_chú"].fillna('').str.strip()
+                mask = notes.isin(course["kw"])
+                matched_df = course_df[mask]
 
         # split LT/BT vs TN
         reg_classes_sr = matched_df[matched_df["Loại_lớp"] != "TN"]
