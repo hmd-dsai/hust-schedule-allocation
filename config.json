@@ -1,6 +1,6 @@
 {   
     "paths": {
-        "data": "input/data/hust-timetable-20261-official-2026_07_29.csv",
+        "data": "input/data/hust-timetable-20261-official-2026_07_29.xlsx",
         "course": "input/course/20261.json",
         "output_dir": "output"
     },

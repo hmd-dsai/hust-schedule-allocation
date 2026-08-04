@@ -26,6 +26,37 @@ class CourseObj(TypedDict):
     classesTN: List[ClassInfo] # TN
 
 
+def _load_and_clean_timetable(file_path: str) -> pd.DataFrame:
+    """Intelligently loads CSV or XLSX and auto-detects the header row."""
+    # Load raw data (unknown header row)
+    if file_path.lower().endswith('.xlsx'):
+        df_raw = pd.read_excel(file_path, header=None)
+    elif file_path.lower().endswith('.csv'):
+        df_raw = pd.read_csv(file_path, header=None)
+    else:
+        raise ValueError("Unsupported file format. Please provide a .csv or .xlsx file.")
+
+    # Find the header row
+    header_idx = None
+    for idx, row in df_raw.iterrows():
+        row_vals = [str(val).strip() for val in row.values if pd.notna(val)]
+        if 'Mã_lớp' in row_vals or 'Mã_HP' in row_vals:
+            header_idx = idx
+            break
+
+    if header_idx is None:
+        raise ValueError("Could not find the header row containing 'Mã_lớp' or 'Mã_HP'. Please check the file.")
+
+    # Reassign the detected row as columns and drop the metadata rows above it
+    df_raw.columns = df_raw.iloc[header_idx]
+    df_cleaned = df_raw.iloc[header_idx + 1:].reset_index(drop=True)
+    
+    # Strip any trailing whitespace from column names just to be safe
+    df_cleaned.columns = df_cleaned.columns.str.strip()
+
+    return df_cleaned
+
+
 def _resolve_time(time_str, dotw):
     """Parses '1505-1730' and '3.0' into the required time dictionary."""
     if pd.isna(time_str) or pd.isna(dotw): 
@@ -95,14 +126,10 @@ def _group_classes(df_subset):
     return list(class_dict.values())
 
 
-def load_config(config_path: str) -> dict:
-    with open(config_path, 'r') as f:
-        return json.load(f)
-
-
 def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
-    df = pd.read_csv(timetable_path)
-    with open(course_path, 'r') as f:
+    df = _load_and_clean_timetable(timetable_path)
+    
+    with open(course_path, 'r', encoding='utf-8') as f:
         reqs = json.load(f)
 
     class_list: List[CourseObj] = []
