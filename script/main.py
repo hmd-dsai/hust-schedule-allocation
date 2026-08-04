@@ -7,6 +7,9 @@ def build_schedule():
     # Configure here
     timetable_path = "input/data/hust-timetable-20261-official-2026_07_29.csv"
     course_path = "input/course/20261.json"
+    min_credit = 12
+    max_credit = 28
+
     class_list = prep.preprocess(timetable_path, course_path)
 
     model = cp_model.CpModel()
@@ -76,6 +79,18 @@ def build_schedule():
             else:
                 model.AddAtMostOne(tn_vars)
 
+    # Constraint 3: credits
+    total_credits = 0
+    for course in class_list:
+        primary_vars = []
+        for cls in course['classesReg']:
+            if cls['type'] in ['LT+BT', 'BT']:
+                primary_vars.append(class_vars[cls['classID']])
+        total_credits += sum(primary_vars) * course['credits']
+    
+    model.Add(total_credits >= min_credit)
+    model.Add(total_credits <= max_credit)
+
     return model, class_vars, class_list
 
 
@@ -127,6 +142,6 @@ if __name__ == "__main__":
         print("Scoring and sorting schedules...")
         ranked_schedules = penalties.sort_schedules(schedules, raw_class_list)
 
-        export.to_markdown(ranked_schedules, raw_class_list, output_path="output/top_schedules.md", top_n=5)
+        export.to_markdown(ranked_schedules, raw_class_list, semester="20261", output_dir="output", top_n=5)
     else:
         print("No schedules to export (Model INFEASIBLE).")

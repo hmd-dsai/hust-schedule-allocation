@@ -1,4 +1,5 @@
 .venv/
+docs/roadmap.md
 input/course/*
 !input/course/.json.example
 input/data

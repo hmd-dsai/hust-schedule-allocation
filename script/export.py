@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 
 def _mins_to_time(mins):
     """Converts 505 minutes back to '08:25'"""
@@ -12,18 +13,27 @@ def _format_weeks(weeks):
         return ""
     return ",".join(map(str, weeks))
 
-def to_markdown(ranked_schedules, class_list, output_path="output/top_schedules.md", top_n=5):
+def to_markdown(ranked_schedules, class_list, semester="20261", output_dir="output", top_n=5):
     """Exports the top schedules to a clean Markdown table."""
     
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
+
+    # Generate dynamic filename based on semester and current timestamp
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+    output_path = os.path.join(output_dir, f"schedules-{semester}-{timestamp}.md")
     
     # Build a lookup table to get course IDs and times from class IDs
     lookup = {}
     for crs in class_list:
         course_id = crs["courseID"]
+        course_name = crs.get("courseName", "N/A")
+        course_credits = crs.get("credits", 0)
+
         for cls in crs["classesReg"] + crs["classesTN"]:
             lookup[cls["classID"]] = {
                 "courseID": course_id,
+                "courseName": course_name,
+                "credits": course_credits,
                 "type": cls["type"],
                 "intervals": cls["intervals"],
                 "weeks": cls["weeks"]
@@ -35,17 +45,30 @@ def to_markdown(ranked_schedules, class_list, output_path="output/top_schedules.
     limit = min(top_n, len(ranked_schedules))
     for i in range(limit):
         sched = ranked_schedules[i]
+
+        # Calculate total credits and unique courses for this specific schedule
+        unique_courses = set()
+        total_credits = 0
+        for class_id in sched["classes"]:
+            info = lookup[class_id]
+            if info["courseID"] not in unique_courses:
+                unique_courses.add(info["courseID"])
+                total_credits += info["credits"]
+                
+        total_courses = len(unique_courses)
         lines.append(f"## Option {i+1} (Penalty Score: {sched['penalty_score']})")
+        lines.append(f"**Total Courses:** {total_courses} | **Total Credits:** {total_credits}")
         lines.append(f"**Registration Codes:** `{', '.join(sched['classes'])}`\n")
         
-        lines.append("| Course | Class ID | Type | Day | Time | Weeks |")
-        lines.append("|---|---|---|---|---|---|")
+        lines.append("| Course ID | Course Name | Class ID | Type | Day | Time | Weeks |")
+        lines.append("|---|---|---|---|---|---|---|")
         
         # Gather all classes for this schedule and sort them chronologically (by day + start time)
         schedule_rows = []
         for class_id in sched["classes"]:
             info = lookup[class_id]
-            c_name = info["courseID"]
+            c_id = info["courseID"]
+            c_name = info["courseName"]
             c_type = info["type"]
             weeks_str = _format_weeks(info["weeks"])
             
@@ -58,7 +81,7 @@ def to_markdown(ranked_schedules, class_list, output_path="output/top_schedules.
                 # save a sorting key (day, start time)
                 schedule_rows.append({
                     "sort_key": (day, interval["dayStart"]),
-                    "row": f"| **{c_name}** | {class_id} | {c_type} | Thứ {day} | {t_start} - {t_end} | {weeks_str} |"
+                    "row": f"| **{c_id}** | {c_name} | {class_id} | {c_type} | Thứ {day} | {t_start} - {t_end} | {weeks_str} |"
                 })
                 
         # sort chronologically, append to markdown

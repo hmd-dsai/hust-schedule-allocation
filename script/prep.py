@@ -1,4 +1,5 @@
 import json
+import re
 import pandas as pd
 from typing import TypedDict, List, Optional
 
@@ -18,7 +19,9 @@ class ClassInfo(TypedDict):
 
 class CourseObj(TypedDict):
     courseID: str
+    courseName: str
     isRequired: bool
+    credits: int
     classesReg: List[ClassInfo] # LT / BT / LT+BT
     classesTN: List[ClassInfo] # TN
 
@@ -107,11 +110,22 @@ def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
     for course in reqs["courses"]:
         obj = {
             "courseID": course["courseID"],
-            "isRequired": course.get("isRequired", True)
+            "courseName": "N/A",
+            "isRequired": course.get("isRequired", True),
+            "credits": 0
         }
 
         # filter classes
         course_df = df[df["Mã_HP"] == obj["courseID"]]
+
+        # extract credits + name
+        if not course_df.empty:
+            obj["courseName"] = str(course_df["Tên_HP"].iloc[0])
+            
+            credit_str = course_df["Khối_lượng"].iloc[0]
+            match = re.search(r'^(\d+)', str(credit_str))
+            if match:
+                obj["credits"] = int(match.group(1))
 
         # check for wildcard (empty kw field)
         if not course.get("kw"):
