@@ -129,12 +129,13 @@ def to_html(ranked_schedules, class_list, config, output_dir="output", top_n=5):
                         top_px = interval["dayStart"] - 360
                         height_px = interval["dayEnd"] - interval["dayStart"]
                         weeks_json = json.dumps(info["weeks"])
+                        room = interval.get('room', 'N/A')
                         
                         block = f"""
                         <div class="class-block" style="top: {top_px}px; height: {height_px}px; background-color: {info['color']};" data-weeks='{weeks_json}'>
                             <strong>{info['courseID']} ({info['type']})</strong>
                             <span>{_mins_to_time(interval['dayStart'])} - {_mins_to_time(interval['dayEnd'])}</span>
-                            <span style="font-size: 10px; margin-top: 2px;">Mã: {class_id}</span>
+                            <span style="font-size: 10px; margin-top: 2px;">{room} | {class_id}</span>
                         </div>
                         """
                         html_content.append(block)

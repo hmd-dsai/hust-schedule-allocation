@@ -60,7 +60,7 @@ def to_markdown(ranked_schedules, class_list, semester="20261", output_dir="outp
         lines.append(f"**Total Courses:** {total_courses} | **Total Credits:** {total_credits}")
         lines.append(f"**Registration Codes:** `{', '.join(sched['classes'])}`\n")
         
-        lines.append("| Course ID | Course Name | Class ID | Type | Day | Time | Weeks |")
+        lines.append("| Course ID | Course Name | Class ID | Type | Room | Day | Time | Weeks |")
         lines.append("|---|---|---|---|---|---|---|")
         
         # Gather all classes for this schedule and sort them chronologically (by day + start time)
@@ -77,11 +77,12 @@ def to_markdown(ranked_schedules, class_list, semester="20261", output_dir="outp
                 day = interval["dotw"]
                 t_start = _mins_to_time(interval["dayStart"])
                 t_end = _mins_to_time(interval["dayEnd"])
+                room = interval.get("room", "N/A")
                 
                 # save a sorting key (day, start time)
                 schedule_rows.append({
                     "sort_key": (day, interval["dayStart"]),
-                    "row": f"| **{c_id}** | {c_name} | {class_id} | {c_type} | Thứ {day} | {t_start} - {t_end} | {weeks_str} |"
+                    "row": f"| **{c_id}** | {c_name} | {class_id} | {c_type} | {room} | Thứ {day} | {t_start} - {t_end} | {weeks_str} |"
                 })
                 
         # sort chronologically, append to markdown

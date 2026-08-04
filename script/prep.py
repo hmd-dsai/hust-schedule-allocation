@@ -9,6 +9,7 @@ class Interval(TypedDict):
     dayEnd: int
     absStart: int # minutes since 00:00 Monday
     absEnd: int
+    room: str
 
 class ClassInfo(TypedDict):
     classID: str
@@ -57,7 +58,7 @@ def _load_and_clean_timetable(file_path: str) -> pd.DataFrame:
     return df_cleaned
 
 
-def _resolve_time(time_str, dotw):
+def _resolve_time(time_str, dotw, room_str):
     """Parses '1505-1730' and '3.0' into the required time dictionary."""
     if pd.isna(time_str) or pd.isna(dotw): 
         return None
@@ -77,7 +78,8 @@ def _resolve_time(time_str, dotw):
             "dayStart": day_start,
             "dayEnd": day_end,
             "absStart": day_offset + day_start,
-            "absEnd": day_offset + day_end
+            "absEnd": day_offset + day_end,
+            "room": str(room_str) if pd.notna(room_str) else "N/A"
         }
     except Exception:
         return None
@@ -119,7 +121,7 @@ def _group_classes(df_subset):
                 "weeks": _resolve_weeks(row["Tuần"])
             }
             
-        interval = _resolve_time(row["Thời_gian"], row["Thứ"])
+        interval = _resolve_time(row["Thời_gian"], row["Thứ"], row["Phòng"])
         if interval:
             class_dict[class_id]["intervals"].append(interval)
             
