@@ -19,5 +19,8 @@
     "solver": {
         "solution_limit": 500,
         "export_top_n": 5
+    },
+    "visual": {
+        "week_1_start": "2026-08-31"
     }
 }

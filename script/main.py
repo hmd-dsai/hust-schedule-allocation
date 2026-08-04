@@ -1,7 +1,9 @@
-from ortools.sat.python import cp_model
 import prep
 import penalties
 import export
+import visualize
+
+from ortools.sat.python import cp_model
 import argparse
 import json
 import os
@@ -16,6 +18,7 @@ def load_config():
     parser.add_argument("--course", type=str, help="Override path to the requested courses JSON")
     parser.add_argument("--min_credits", type=int, help="Override minimum credits limit")
     parser.add_argument("--max_credits", type=int, help="Override maximum credits limit")
+    parser.add_argument("--start_date", type=str, help="Override Week 1 Start Date (YYYY-MM-DD)")
     
     args = parser.parse_args()
 
@@ -35,6 +38,10 @@ def load_config():
         config["constraints"]["min_credits"] = args.min_credits
     if args.max_credits is not None:
         config["constraints"]["max_credits"] = args.max_credits
+    if args.start_date:
+        if "visual" not in config:
+            config["visual"] = {}
+        config["visual"]["week_1_start"] = args.start_date
 
     return config
 
@@ -179,10 +186,20 @@ if __name__ == "__main__":
         print("Scoring and sorting schedules...")
         ranked_schedules = penalties.sort_schedules(schedules, raw_class_list, config["penalties"])
 
+        # export to markdown
         export.to_markdown(
             ranked_schedules,
             raw_class_list,
             semester="20261",
+            output_dir=config["paths"]["output_dir"],
+            top_n=config["solver"]["export_top_n"]
+        )
+
+        # export to HTML/CSS
+        visualize.to_html(
+            ranked_schedules,
+            raw_class_list,
+            config=config,
             output_dir=config["paths"]["output_dir"],
             top_n=config["solver"]["export_top_n"]
         )
