@@ -1,1 +1,23 @@
-{}
+{   
+    "paths": {
+        "data": "input/data/hust-timetable-20261-official-2026_07_29.csv",
+        "course": "input/course/20261.json",
+        "output_dir": "output"
+    },
+    "constraints": {
+        "min_credits": 14,
+        "max_credits": 20
+    },
+    "penalties": {
+        "early_morning_threshold": 505,
+        "early_morning_weight": 100,
+        "late_afternoon_threshold": 950,
+        "late_afternoon_weight": 50,
+        "unique_day_weight": 300,
+        "gap_day_weight": 50
+    },
+    "solver": {
+        "solution_limit": 500,
+        "export_top_n": 5
+    }
+}

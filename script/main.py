@@ -2,13 +2,48 @@ from ortools.sat.python import cp_model
 import prep
 import penalties
 import export
+import argparse
+import json
+import os
 
-def build_schedule():
+def load_config():
+    """Loads defaults from JSON, then overrides with any provided CLI arguments."""
+    
+    # Setup argparse
+    parser = argparse.ArgumentParser(description="HUST Schedule Allocator")
+    parser.add_argument("--config", type=str, default="config.json", help="Path to the config file")
+    parser.add_argument("--data", type=str, help="Override path to the university timetable CSV")
+    parser.add_argument("--course", type=str, help="Override path to the requested courses JSON")
+    parser.add_argument("--min_credits", type=int, help="Override minimum credits limit")
+    parser.add_argument("--max_credits", type=int, help="Override maximum credits limit")
+    
+    args = parser.parse_args()
+
+    # Load the base JSON config
+    if not os.path.exists(args.config):
+        raise FileNotFoundError(f"Configuration file not found: {args.config}")
+        
+    with open(args.config, 'r', encoding='utf-8') as f:
+        config = json.load(f)
+
+    # 3. Override JSON defaults with CLI arguments if they were provided
+    if args.data:
+        config["paths"]["data"] = args.data
+    if args.course:
+        config["paths"]["course"] = args.course
+    if args.min_credits is not None:
+        config["constraints"]["min_credits"] = args.min_credits
+    if args.max_credits is not None:
+        config["constraints"]["max_credits"] = args.max_credits
+
+    return config
+
+def build_schedule(config):
     # Configure here
-    timetable_path = "input/data/hust-timetable-20261-official-2026_07_29.csv"
-    course_path = "input/course/20261.json"
-    min_credit = 12
-    max_credit = 28
+    timetable_path = config["paths"]["data"]
+    course_path = config["paths"]["course"]
+    min_credit = config["constraints"]["min_credits"]
+    max_credit = config["constraints"]["max_credits"]
 
     class_list = prep.preprocess(timetable_path, course_path)
 
@@ -118,10 +153,10 @@ class ScheduleCollector(cp_model.CpSolverSolutionCallback):
         if self._solution_count >= self._limit:
             self.StopSearch()
 
-def solve_model(model, class_vars):
+def solve_model(model, class_vars, limit=500):
     solver = cp_model.CpSolver()
     solver.parameters.enumerate_all_solutions = True
-    collector = ScheduleCollector(class_vars, limit=500)
+    collector = ScheduleCollector(class_vars, limit=limit)
     
     print("Solving model...")
     status = solver.Solve(model, collector)
@@ -132,16 +167,24 @@ def solve_model(model, class_vars):
     return collector.schedules
 
 if __name__ == "__main__":
-    model, class_vars, raw_class_list = build_schedule()
+    config = load_config()
+    
+    model, class_vars, raw_class_list = build_schedule(config)
     print("Model built successfully.")
     
-    schedules = solve_model(model, class_vars)
+    schedules = solve_model(model, class_vars, limit=config["solver"]["solution_limit"])
 
     if schedules:
         # sort solutions by penalties
         print("Scoring and sorting schedules...")
-        ranked_schedules = penalties.sort_schedules(schedules, raw_class_list)
+        ranked_schedules = penalties.sort_schedules(schedules, raw_class_list, config["penalties"])
 
-        export.to_markdown(ranked_schedules, raw_class_list, semester="20261", output_dir="output", top_n=5)
+        export.to_markdown(
+            ranked_schedules,
+            raw_class_list,
+            semester="20261",
+            output_dir=config["paths"]["output_dir"],
+            top_n=config["solver"]["export_top_n"]
+        )
     else:
         print("No schedules to export (Model INFEASIBLE).")
