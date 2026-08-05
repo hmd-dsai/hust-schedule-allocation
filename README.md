@@ -5,8 +5,9 @@
 *   [Summary](#summary)
 *   [Repository Info](#repository-info)
 *   [Setup Guidelines](#setup-guidelines)
-    *   [Windows Setup](#windows-setup)
-    *   [Mac/Linux Setup](#maclinux-setup)
+    *   [Quick Start (double-click)](#quick-start-double-click)
+    *   [Windows Setup (manual)](#windows-setup-manual)
+    *   [Mac/Linux Setup (manual)](#maclinux-setup-manual)
 *   [Data Preparation](#data-preparation)
 *   [Course Configuration](#course-configuration)
 *   [Pipeline Configuration (config.json)](#pipeline-configuration-configjson)
@@ -40,6 +41,8 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 ├── README.md
 ├── config.json                 <-- Central configuration (paths, constraints, penalties, solver, visual)
 ├── requirements.txt
+├── run.command                  <-- Double-click launcher (Mac/Linux)
+├── run.bat                      <-- Double-click launcher (Windows)
 ├── docs/
 │   └── roadmap.md              <-- Local planning notes (gitignored, not part of the published repo)
 ├── input/
@@ -50,7 +53,8 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 │       └── <raw timetable>.csv | .xlsx   <-- Unmodified university export (ignored in git)
 ├── output/                      <-- Generated results (ignored in git)
 │   ├── schedules-<semester>-<timestamp>.md
-│   └── visual-schedules-<timestamp>.html
+│   ├── schedules-<semester>-<timestamp>.html
+│   └── run-<timestamp>.log
 └── script/
     ├── main.py                 <-- Entry point: CLI/config loading, CP-SAT model, solver
     ├── prep.py                 <-- Raw file ingestion, header auto-detection, data cleaning
@@ -71,11 +75,20 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 
 ## Setup Guidelines
 
-It is highly recommended to use a virtual environment to avoid dependency conflicts.
+Requires **Python 3.11+** already installed on the machine (`requirements.txt` pins `pandas==3.0.3`, which needs it — older interpreters like 3.8 will fail to install dependencies).
 
-> **Note:** `requirements.txt` pins `pandas==3.0.3`, which requires **Python 3.11+**. Older interpreters (e.g. 3.8) will fail to install dependencies.
+### Quick Start (double-click)
 
-### Windows Setup
+If you'd rather not touch a terminal at all: double-click **`run.command`** (Mac/Linux) or **`run.bat`** (Windows) in the project's root folder.
+
+- The first time, it creates a virtual environment and installs everything automatically (may take a minute or two, needs an internet connection).
+- Every time after that, it just runs the allocator directly.
+- The window stays open afterward so you can read the output — press Enter/close it when done.
+- The whole project folder can be moved or copied anywhere; the launcher always finds its own files regardless of where it's double-clicked from.
+
+On Mac, the first double-click may get blocked by Gatekeeper ("unidentified developer") — right-click the file → **Open** instead, which allows a one-time override.
+
+### Windows Setup (manual)
 
 Open your terminal (Command Prompt or PowerShell) and run:
 
@@ -83,7 +96,7 @@ Open your terminal (Command Prompt or PowerShell) and run:
 2. Activate it: `.venv\Scripts\activate`
 3. Install dependencies: `pip install -r requirements.txt`
 
-### Mac/Linux Setup
+### Mac/Linux Setup (manual)
 
 Open your terminal and run:
 
@@ -175,7 +188,8 @@ python script/main.py --data input/data/raw.xlsx --course input/course/20261.jso
 
 | Flag | Overrides |
 | --- | --- |
-| `--config` | Path to an alternate config file (default `config.json`). |
+| `--config` | Path to an alternate config file (default: `config.json` in the repo root, regardless of current directory). |
+| `-v` / `--verbose` | Show DEBUG-level detail on the console (the log file always captures DEBUG regardless of this flag). |
 | `--data` | `paths.data` |
 | `--course` | `paths.course` |
 | `--min_credits` / `--max_credits` | `constraints.min_credits` / `max_credits` |
@@ -185,22 +199,25 @@ python script/main.py --data input/data/raw.xlsx --course input/course/20261.jso
 
 ## Running the Allocator
 
-From the repository root, with your virtual environment active:
+Easiest: double-click `run.command` (Mac/Linux) or `run.bat` (Windows) — see [Quick Start](#quick-start-double-click).
+
+From a terminal, with your virtual environment active, it can be run from **any** directory:
 
 ```bash
 python script/main.py
 ```
 
-Run it from the repo root — the default `--config config.json` path and `paths.output_dir` are both resolved relative to the current working directory, not to the script's location.
+Relative paths inside `config.json` (`paths.data`, `paths.course`, `paths.output_dir`) resolve against `config.json`'s own location, not your current directory — so the project folder can be moved, copied, or launched from anywhere and still find its own files. The `--config` flag itself defaults to the repo root the same way. Paths passed directly as CLI flags (`--data`, `--course`) are the one exception — those follow normal shell behavior and resolve relative to wherever you're currently standing in the terminal.
 
 ---
 
 ## Output
 
-Each run generates two timestamped files in `output/`:
+Each run generates three timestamped files in `output/`:
 
 * **`schedules-<semester>-<timestamp>.md`** — a Markdown table of the top `export_top_n` schedules, sorted by penalty score, with per-class day/time/room/week detail.
-* **`visual-schedules-<timestamp>.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
+* **`schedules-<semester>-<timestamp>.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
+* **`run-<timestamp>.log`** — the full log of that run (including DEBUG-level detail not shown on the console, unless `-v` was passed), useful for figuring out why a run behaved unexpectedly.
 
 Lower penalty score = better schedule.
 
