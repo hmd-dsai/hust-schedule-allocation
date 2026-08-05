@@ -1,7 +1,17 @@
+# Virtual environments
 .venv/
-docs/roadmap.md
+
+# Documentation
+docs/*
+
+# User course configurations (excluding the template)
 input/course/*
-!input/course/.json.example
-input/data
+!input/course/*.json.example
+
+# Ignored directories
+input/data/
 output/
-script/__pycache__
+
+# System & Python artifacts
+__pycache__/
+.DS_Store

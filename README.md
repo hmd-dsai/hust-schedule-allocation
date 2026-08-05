@@ -9,6 +9,9 @@
     *   [Mac/Linux Setup](#maclinux-setup)
 *   [Data Preparation](#data-preparation)
 *   [Course Configuration](#course-configuration)
+*   [Pipeline Configuration (config.json)](#pipeline-configuration-configjson)
+*   [Running the Allocator](#running-the-allocator)
+*   [Output](#output)
 *   [Customization](#customization)
 
 ---
@@ -19,13 +22,13 @@
 
 Tool tạo lịch học tối ưu từ thời khóa biểu của Đại học Bách Khoa Hà Nội.
 
-Pipeline sử dụng Google OR-Tools (CP-SAT) để tạo các lịch học khả thi (không trùng lặp), rồi chấm điểm và sắp xếp chúng bằng penalty score (ví dụ, tránh lịch 6h45, tối thiểu số ngày phải vác mặt đến trường, ưu tiên các ngày đến trường liên tiếp nhau) và xuất các lịch học tốt nhất ra file Markdown.
+Pipeline sử dụng Google OR-Tools (CP-SAT) để tạo các lịch học khả thi (không trùng lặp), rồi chấm điểm và sắp xếp chúng bằng penalty score (ví dụ, tránh lịch 6h45, tối thiểu số ngày phải vác mặt đến trường, ưu tiên các ngày đến trường liên tiếp nhau) và xuất các lịch học tốt nhất ra file Markdown và một thời khóa biểu HTML trực quan theo tuần.
 
 ### English
 
-This project automates the process of generating optimal university timetables for Hanoi University of Science and Technology (HUST) students. 
+This project automates the process of generating optimal university timetables for Hanoi University of Science and Technology (HUST) students.
 
-Because university scheduling is a massive combinatorial problem, relying on brute force often fails. This pipeline uses **Google OR-Tools (CP-SAT)** to mathematically guarantee all non-overlapping, valid schedule combinations based on your selected courses. It then scores and ranks these feasible schedules using custom penalty logic (e.g., avoiding 6:45 AM classes, minimizing the number of days on campus, prioritizing consecutive days) and exports the top results to a clean Markdown file.
+Because university scheduling is a massive combinatorial problem, relying on brute force often fails. This pipeline uses **Google OR-Tools (CP-SAT)** to mathematically guarantee all non-overlapping, valid schedule combinations based on your selected courses. It then scores and ranks these feasible schedules using custom penalty logic (e.g., avoiding 6:45 AM classes, minimizing the number of days on campus, prioritizing consecutive days) and exports the top results to a Markdown table **and** an interactive, week-by-week HTML timetable.
 
 ---
 
@@ -35,35 +38,42 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 .
 ├── .gitignore
 ├── README.md
-├── config.json
+├── config.json                 <-- Central configuration (paths, constraints, penalties, solver, visual)
+├── requirements.txt
+├── docs/
+│   └── roadmap.md              <-- Local planning notes (gitignored, not part of the published repo)
 ├── input/
 │   ├── course/
-│   │   ├── .json.example
-│   │   └── 20261.json          <-- User-defined course requests
+│   │   ├── .json.example       <-- Template for course requests
+│   │   └── <semester>.json     <-- User-defined course requests (ignored in git)
 │   └── data/
-│       └── hust-timetable.csv  <-- Raw timetable data (ignored in git)
-├── output/
-│   └── top_schedules.md        <-- Generated best schedules (ignored in git)
-├── requirements.txt
+│       └── <raw timetable>.csv | .xlsx   <-- Unmodified university export (ignored in git)
+├── output/                      <-- Generated results (ignored in git)
+│   ├── schedules-<semester>-<timestamp>.md
+│   └── visual-schedules-<timestamp>.html
 └── script/
-    ├── export.py               <-- Formats solver output to Markdown
-    ├── main.py                 <-- OR-Tools allocator (Run this file)
+    ├── main.py                 <-- Entry point: CLI/config loading, CP-SAT model, solver
+    ├── prep.py                 <-- Raw file ingestion, header auto-detection, data cleaning
     ├── penalties.py            <-- Scoring logic for feasible solutions
-    └── prep.py                 <-- Data preprocessing and cleaning
+    ├── export.py               <-- Formats solver output to Markdown
+    └── visualize.py            <-- Formats solver output to an interactive HTML weekly grid
 
 ```
 
 | Component | Description |
 | --- | --- |
-| **`input/`** | Contains your raw university data and personal schedule requests. |
-| **`script/`** | The core pipeline. `main.py` orchestrates data ingestion (`prep`), solving, scoring (`penalties`), and formatting (`export`). |
-| **`output/`** | Where your final, human-readable timetables are saved. |
+| **`config.json`** | Single source of truth for file paths, credit bounds, penalty weights, solver limits, and the visual calendar start date. |
+| **`input/`** | Contains your raw university data and personal course requests. |
+| **`script/`** | The core pipeline. `main.py` orchestrates data ingestion (`prep`), solving, scoring (`penalties`), and formatting (`export`, `visualize`). |
+| **`output/`** | Where your final, human-readable timetables (Markdown + HTML) are saved. |
 
 ---
 
 ## Setup Guidelines
 
-Ensure you have Python 3.8+ installed on your system. It is highly recommended to use a virtual environment to avoid dependency conflicts.
+It is highly recommended to use a virtual environment to avoid dependency conflicts.
+
+> **Note:** `requirements.txt` pins `pandas==3.0.3`, which requires **Python 3.11+**. Older interpreters (e.g. 3.8) will fail to install dependencies.
 
 ### Windows Setup
 
@@ -85,13 +95,11 @@ Open your terminal and run:
 
 ## Data Preparation
 
-The university timetable must be downloaded and manually cleaned before running the script.
+The raw timetable no longer needs to be manually cleaned. `script/prep.py` auto-detects the real header row by scanning for the `Mã_lớp` or `Mã_HP` column, so any metadata/title rows above it (e.g. "THỜI KHÓA BIỂU KỲ...") are safely ignored.
 
-1. Download the official HUST timetable (Excel format).
-2. Open the file in Excel, Google Sheets, or equivalent.
-3. **Delete the first 2 rows.** The file often contains title rows (e.g., "THỜI KHÓA BIỂU KỲ..."). You must delete these so that the actual column headers (`Kỳ`, `Trường_Viện_Khoa`, `Mã_lớp`, etc.) sit exactly on Row 1.
-4. Export or Save As a CSV file.
-5. Place the downloaded CSV file into the `input/data/` directory.
+1. Download the official HUST timetable, in either `.xlsx` or `.csv` format.
+2. Place the file, **unmodified**, into the `input/data/` directory.
+3. Point `config.json` (or the `--data` CLI flag) at its filename.
 
 ---
 
@@ -103,7 +111,7 @@ Your desired classes are defined via a JSON file. Create a file named after the 
 
 ```json
 {
-    "semester": "2026.1",
+    "semester": "20261",
     "dateGenerated": "2026/07/29",
     "data": "hust-timetable-20261-official-2026_07_29.csv",
     "courses": [
@@ -115,7 +123,8 @@ Your desired classes are defined via a JSON file. Create a file named after the 
             "hasTN": false,
             "kw": [
                 "CTTT Data Science, An toàn KG - TA-K70S"
-            ]
+            ],
+            "classIDs": []
         },
         {
             "courseID": "PE2501",
@@ -123,7 +132,8 @@ Your desired classes are defined via a JSON file. Create a file named after the 
             "isRequired": false,
             "separateLTBT": false,
             "hasTN": false,
-            "kw": []
+            "kw": [],
+            "classIDs": ["123456"]
         }
     ]
 }
@@ -133,20 +143,76 @@ Your desired classes are defined via a JSON file. Create a file named after the 
 * **`courseID`**: (Mã HP) The exact course code from the timetable.
 * **`isRequired`**: Set to `true` to force the solver to include it. Set to `false` if it is optional.
 * **`kw`**: An array of exact strings to look for in the `Ghi_chú` column (e.g., program restrictions). Leave the array empty `[]` to accept **all** available classes for that course regardless of the program note.
+* **`classIDs`**: An array of exact class registration codes (Mã lớp) to lock the solver onto — useful for joining a specific class a friend is already registered in. When non-empty, this **overrides** `kw` matching entirely. If any listed ID isn't found in the timetable, the pipeline raises an error immediately instead of silently ignoring it.
+* **`courseName`**, **`semester`**, **`dateGenerated`**: informational only, not read by the pipeline.
+* **`separateLTBT`**, **`hasTN`**: reserved fields, **not currently consumed** by `prep.py` or `main.py` — the solver already auto-detects LT/BT/TN structure from the `Loại_lớp` column, so editing these has no effect yet.
+
+---
+
+## Pipeline Configuration (config.json)
+
+All runtime parameters live in `config.json` at the repo root:
+
+| Key | Description |
+| --- | --- |
+| `paths.data` | Path to the raw timetable (`.csv` or `.xlsx`). |
+| `paths.course` | Path to the course-request JSON. |
+| `paths.output_dir` | Directory for generated Markdown/HTML files. |
+| `constraints.min_credits` / `max_credits` | Inclusive credit-load bounds enforced by the solver. |
+| `penalties.early_morning_threshold` / `early_morning_weight` | Minute-of-day cutoff (default `505` = 08:25) and penalty applied to classes starting earlier. |
+| `penalties.late_afternoon_threshold` / `late_afternoon_weight` | Minute-of-day cutoff (default `950` = 15:50) and penalty applied to classes ending later. |
+| `penalties.unique_day_weight` | Penalty per distinct weekday you must be on campus. |
+| `penalties.gap_day_weight` | Penalty per non-consecutive day gap in your weekly schedule. |
+| `solver.solution_limit` | Max number of feasible schedules CP-SAT will enumerate before stopping. |
+| `solver.export_top_n` | Number of best-scoring schedules to write to the Markdown/HTML output. |
+| `visual.week_1_start` | Calendar date (`YYYY-MM-DD`) of Week 1, used to label real dates in the HTML timetable. |
+
+Any of these can be overridden per-run without editing the file, via CLI flags:
+
+```bash
+python script/main.py --data input/data/raw.xlsx --course input/course/20261.json --min_credits 16 --max_credits 20 --start_date 2026-08-31
+```
+
+| Flag | Overrides |
+| --- | --- |
+| `--config` | Path to an alternate config file (default `config.json`). |
+| `--data` | `paths.data` |
+| `--course` | `paths.course` |
+| `--min_credits` / `--max_credits` | `constraints.min_credits` / `max_credits` |
+| `--start_date` | `visual.week_1_start` |
+
+---
+
+## Running the Allocator
+
+From the repository root, with your virtual environment active:
+
+```bash
+python script/main.py
+```
+
+Run it from the repo root — the default `--config config.json` path and `paths.output_dir` are both resolved relative to the current working directory, not to the script's location.
+
+---
+
+## Output
+
+Each run generates two timestamped files in `output/`:
+
+* **`schedules-<semester>-<timestamp>.md`** — a Markdown table of the top `export_top_n` schedules, sorted by penalty score, with per-class day/time/room/week detail.
+* **`visual-schedules-<timestamp>.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
+
+Lower penalty score = better schedule.
 
 ---
 
 ## Customization
 
-Currently, specific parameters and file paths must be customized directly within the source code.
+Most day-to-day tuning is now done through `config.json` — no code changes needed for credit bounds, penalty weights, or the calendar start date (see [Pipeline Configuration](#pipeline-configuration-configjson)).
 
-* **Editing Target Files:** Open `script/main.py`. At the top of the `build_schedule()` function, update `timetable_path` and `course_path` to point to the exact names of the files you placed in your `input/` directories.
-* **Tweaking Penalties:** Open `script/penalties.py`. Inside `calculate_score()`, you can freely modify the point values added to the `score` variable.
-* Change the threshold for "early morning" classes (currently set to penalize classes before 8:25 AM).
-* Change the weights for non-consecutive days or total days on campus.
-* *(Note: Lower scores are better. The solver minimizes the penalty).*
+If you want to change the *shape* of the scoring logic itself (not just weights), open `script/penalties.py` and edit `calculate_score()` — e.g. to add a brand-new penalty category rather than reweight an existing one.
 
-Once configured, simply execute `python script/main.py` to generate your optimized schedule in the `output/` folder!
+*(Note: Lower scores are better. The solver minimizes the penalty.)*
 
 ---
 
