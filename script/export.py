@@ -13,7 +13,7 @@ def _format_weeks(weeks):
         return ""
     return ",".join(map(str, weeks))
 
-def to_markdown(ranked_schedules, class_list, semester="20261", output_dir="output", top_n=5):
+def to_markdown(ranked_schedules, class_list, semester="?", output_dir="output", top_n=5):
     """Exports the top schedules to a clean Markdown table."""
     
     os.makedirs(output_dir, exist_ok=True)
@@ -39,7 +39,7 @@ def to_markdown(ranked_schedules, class_list, semester="20261", output_dir="outp
                 "weeks": cls["weeks"]
             }
             
-    lines = ["# Top Recommended Schedules - HUST 2026.1\n"]
+    lines = [f"# Top Recommended Schedules - HUST {semester}\n"]
     
     # Iterate through the top N schedules
     limit = min(top_n, len(ranked_schedules))

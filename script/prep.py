@@ -85,6 +85,26 @@ def _resolve_time(time_str, dotw, room_str):
         return None
 
 
+def _resolve_semester(df, reqs):
+    """Determines the semester label. Prefers the raw 'Kỳ' data column (structured,
+    consistent across files); falls back to the course JSON's 'semester' field
+    as-is; falls back to a generic placeholder if both are unavailable."""
+    if "Kỳ" in df.columns:
+        non_null = df["Kỳ"].dropna()
+        if not non_null.empty:
+            raw = non_null.iloc[0]
+            try:
+                return str(int(raw))
+            except (TypeError, ValueError):
+                return str(raw).strip()
+
+    json_semester = reqs.get("semester")
+    if json_semester:
+        return str(json_semester).strip()
+
+    return "?"
+
+
 def _resolve_weeks(week_str):
     """Parses '2-9,11-18' into a flat list of integers."""
     if pd.isna(week_str): 
@@ -128,11 +148,13 @@ def _group_classes(df_subset):
     return list(class_dict.values())
 
 
-def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
+def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseObj]]:
     df = _load_and_clean_timetable(timetable_path)
-    
+
     with open(course_path, 'r', encoding='utf-8') as f:
         reqs = json.load(f)
+
+    semester = _resolve_semester(df, reqs)
 
     class_list: List[CourseObj] = []
 
@@ -197,4 +219,4 @@ def preprocess(timetable_path: str, course_path: str) -> List[CourseObj]:
 
         class_list.append(obj)
 
-    return class_list
+    return semester, class_list

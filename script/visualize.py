@@ -7,28 +7,34 @@ def _mins_to_time(mins):
     return f"{mins // 60:02d}:{mins % 60:02d}"
 
 def _get_week_labels(start_date_str, max_week=25):
-    """Generates an array of date ranges for the JS controller."""
-    try:
-        week_1_start = datetime.strptime(start_date_str, "%Y-%m-%d")
-    except ValueError:
-        # Fallback if config is malformed
-        week_1_start = datetime.now()
-        
+    """Generates an array of week labels for the JS controller. Falls back to a
+    plain 'Tuần N' label (no date range) if the start date is missing or malformed,
+    rather than guessing a date."""
+    week_1_start = None
+    if start_date_str:
+        try:
+            week_1_start = datetime.strptime(start_date_str, "%Y-%m-%d")
+        except ValueError:
+            week_1_start = None
+
     labels = {}
     for w in range(1, max_week + 1):
-        w_start = week_1_start + timedelta(days=(w - 1) * 7)
-        w_end = w_start + timedelta(days=6)
-        labels[w] = f"Tuần {w} ({w_start.strftime('%d/%m')} - {w_end.strftime('%d/%m')})"
+        if week_1_start is None:
+            labels[w] = f"Tuần {w}"
+        else:
+            w_start = week_1_start + timedelta(days=(w - 1) * 7)
+            w_end = w_start + timedelta(days=6)
+            labels[w] = f"Tuần {w} ({w_start.strftime('%d/%m')} - {w_end.strftime('%d/%m')})"
     return labels
 
-def to_html(ranked_schedules, class_list, config, output_dir="output", top_n=5):
+def to_html(ranked_schedules, class_list, config, semester="?", output_dir="output", top_n=5):
     """Exports top schedules to an interactive, weekly HTML timetable."""
     os.makedirs(output_dir, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    output_path = os.path.join(output_dir, f"visual-schedules-{timestamp}.html")
-    
+    output_path = os.path.join(output_dir, f"schedules-{semester}-{timestamp}.html")
+
     # 1. Parse configuration
-    start_date_str = config.get("visual", {}).get("week_1_start", "2026-08-10")
+    start_date_str = config.get("visual", {}).get("week_1_start")
     week_labels = _get_week_labels(start_date_str)
     
     # 2. Build Lookup Table & Determine Min/Max Weeks
@@ -67,15 +73,16 @@ def to_html(ranked_schedules, class_list, config, output_dir="output", top_n=5):
     <html>
     <head>
         <meta charset="UTF-8">
-        <title>HUST Timetables</title>
+        <title>HUST - TKB {semester}</title>
         <style>
             body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f4f9; color: #333; margin: 0; padding: 20px; padding-top: 80px; }}
             .sticky-controls {{ position: fixed; top: 0; left: 0; right: 0; background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center; gap: 20px; z-index: 1000; }}
+            .semester-tag {{ font-weight: bold; color: #0056b3; font-size: 1.1rem; padding-right: 20px; border-right: 1px solid #ddd; }}
             .btn {{ padding: 8px 16px; border: none; border-radius: 4px; background: #0056b3; color: white; font-weight: bold; cursor: pointer; transition: background 0.2s; }}
             .btn:hover {{ background: #003d82; }}
             .btn:disabled {{ background: #ccc; cursor: not-allowed; }}
             #week-display {{ margin: 0; font-size: 1.2rem; min-width: 250px; text-align: center; }}
-            
+
             .schedule-wrapper {{ background: white; margin: 20px auto; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 1200px; }}
             h2 {{ text-align: center; margin-top: 0; }}
             .grid {{ display: grid; grid-template-columns: 60px repeat(7, 1fr); gap: 5px; position: relative; border-top: 1px solid #ddd; border-left: 1px solid #ddd; }}
@@ -91,6 +98,7 @@ def to_html(ranked_schedules, class_list, config, output_dir="output", top_n=5):
     </head>
     <body>
         <div class="sticky-controls">
+            <span class="semester-tag">Kỳ {semester}</span>
             <button class="btn" id="btn-prev" onclick="changeWeek(-1)">&#8592; Trước</button>
             <h2 id="week-display">Loading...</h2>
             <button class="btn" id="btn-next" onclick="changeWeek(1)">Sau &#8594;</button>

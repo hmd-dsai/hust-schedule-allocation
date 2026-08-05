@@ -52,7 +52,7 @@ def build_schedule(config):
     min_credit = config["constraints"]["min_credits"]
     max_credit = config["constraints"]["max_credits"]
 
-    class_list = prep.preprocess(timetable_path, course_path)
+    semester, class_list = prep.preprocess(timetable_path, course_path)
 
     model = cp_model.CpModel()
 
@@ -133,7 +133,7 @@ def build_schedule(config):
     model.Add(total_credits >= min_credit)
     model.Add(total_credits <= max_credit)
 
-    return model, class_vars, class_list
+    return model, class_vars, class_list, semester
 
 
 class ScheduleCollector(cp_model.CpSolverSolutionCallback):
@@ -176,9 +176,9 @@ def solve_model(model, class_vars, limit=500):
 if __name__ == "__main__":
     config = load_config()
     
-    model, class_vars, raw_class_list = build_schedule(config)
+    model, class_vars, raw_class_list, semester = build_schedule(config)
     print("Model built successfully.")
-    
+
     schedules = solve_model(model, class_vars, limit=config["solver"]["solution_limit"])
 
     if schedules:
@@ -190,7 +190,7 @@ if __name__ == "__main__":
         export.to_markdown(
             ranked_schedules,
             raw_class_list,
-            semester="20261",
+            semester=semester,
             output_dir=config["paths"]["output_dir"],
             top_n=config["solver"]["export_top_n"]
         )
@@ -200,6 +200,7 @@ if __name__ == "__main__":
             ranked_schedules,
             raw_class_list,
             config=config,
+            semester=semester,
             output_dir=config["paths"]["output_dir"],
             top_n=config["solver"]["export_top_n"]
         )
