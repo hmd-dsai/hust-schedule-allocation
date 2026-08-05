@@ -2,15 +2,39 @@ import prep
 import penalties
 import export
 import visualize
+import logging_setup
 
 from ortools.sat.python import cp_model
 import argparse
 import json
+import logging
 import os
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+
+def _validate_config(config, config_path):
+    """Fail fast with a clear message if config.json is missing required structure."""
+    required = {
+        "paths": ["data", "course", "output_dir"],
+        "constraints": ["min_credits", "max_credits"],
+        "solver": ["solution_limit", "export_top_n"],
+    }
+    for section, keys in required.items():
+        if section not in config:
+            raise ValueError(f"Config file '{config_path}' is missing required key '{section}'.")
+        for key in keys:
+            if key not in config[section]:
+                raise ValueError(
+                    f"Config file '{config_path}' is missing required key '{section}.{key}'."
+                )
+
 
 def load_config():
-    """Loads defaults from JSON, then overrides with any provided CLI arguments."""
-    
+    """Loads defaults from JSON, then overrides with any provided CLI arguments.
+    Returns (config, verbose)."""
+
     # Setup argparse
     parser = argparse.ArgumentParser(description="HUST Schedule Allocator")
     parser.add_argument("--config", type=str, default="config.json", help="Path to the config file")
@@ -19,15 +43,21 @@ def load_config():
     parser.add_argument("--min_credits", type=int, help="Override minimum credits limit")
     parser.add_argument("--max_credits", type=int, help="Override maximum credits limit")
     parser.add_argument("--start_date", type=str, help="Override Week 1 Start Date (YYYY-MM-DD)")
-    
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable DEBUG-level console logging")
+
     args = parser.parse_args()
 
     # Load the base JSON config
     if not os.path.exists(args.config):
         raise FileNotFoundError(f"Configuration file not found: {args.config}")
-        
+
     with open(args.config, 'r', encoding='utf-8') as f:
-        config = json.load(f)
+        try:
+            config = json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Config file '{args.config}' is not valid JSON: {e}") from e
+
+    _validate_config(config, args.config)
 
     # 3. Override JSON defaults with CLI arguments if they were provided
     if args.data:
@@ -43,7 +73,7 @@ def load_config():
             config["visual"] = {}
         config["visual"]["week_1_start"] = args.start_date
 
-    return config
+    return config, args.verbose
 
 def build_schedule(config):
     # Configure here
@@ -51,6 +81,13 @@ def build_schedule(config):
     course_path = config["paths"]["course"]
     min_credit = config["constraints"]["min_credits"]
     max_credit = config["constraints"]["max_credits"]
+
+    if min_credit > max_credit:
+        raise ValueError(
+            f"Invalid credit constraints: min_credits ({min_credit}) exceeds "
+            f"max_credits ({max_credit}). Check config.json or "
+            "--min_credits/--max_credits overrides."
+        )
 
     semester, class_list = prep.preprocess(timetable_path, course_path)
 
@@ -65,6 +102,14 @@ def build_schedule(config):
         for cls in crs["classesReg"] + crs["classesTN"]:
             class_id = cls["classID"]
             class_vars[class_id] = model.NewBoolVar(f'sel_{class_id}')
+
+            if cls["intervals"] and not cls["weeks"]:
+                logger.warning(
+                    f"Class '{class_id}' has {len(cls['intervals'])} time interval(s) "
+                    "but an empty 'weeks' list - it will be UNCONSTRAINED by no-overlap "
+                    "logic (no conflict checking applied). Likely caused by malformed "
+                    "'Tuần' data upstream."
+                )
 
             for i, interval in enumerate(cls["intervals"]):
                 for week in cls["weeks"]:
@@ -118,7 +163,14 @@ def build_schedule(config):
             lt_var = class_vars[lt_id]
             
             pointing_bts = [class_vars[c['classID']] for c in bt_classes if c['attachedClassID'] == lt_id]
-            
+
+            if not pointing_bts:
+                logger.warning(
+                    f"LT class '{lt_id}' in course '{course['courseID']}' has no BT "
+                    "class pointing to it via attachedClassID - it will be permanently "
+                    "unselectable (forced to 0)."
+                )
+
             model.Add(lt_var == sum(pointing_bts))
 
         # TN
@@ -151,47 +203,62 @@ class ScheduleCollector(cp_model.CpSolverSolutionCallback):
         self._limit = limit
         self._solution_count = 0
         self.schedules = []
+        self.limit_hit = False
 
     def on_solution_callback(self):
         self._solution_count += 1
-        
+
         selected_classes = []
         for class_id, var in self._class_vars.items():
             if self.Value(var):
                 selected_classes.append(class_id)
-                
+
         self.schedules.append({
             "solution_index": self._solution_count,
             "classes": selected_classes
         })
-        
+
         if self._solution_count >= self._limit:
+            self.limit_hit = True
             self.StopSearch()
 
 def solve_model(model, class_vars, limit=500):
     solver = cp_model.CpSolver()
     solver.parameters.enumerate_all_solutions = True
     collector = ScheduleCollector(class_vars, limit=limit)
-    
-    print("Solving model...")
+
+    logger.info("Solving model...")
     status = solver.Solve(model, collector)
-    
-    print(f"Status: {solver.StatusName(status)}")
-    print(f"Schedules found: {len(collector.schedules)}")
-    
+
+    logger.info(f"Solver status: {solver.StatusName(status)}")
+    if collector.limit_hit:
+        logger.warning(
+            f"Solution limit ({limit}) reached - search stopped early; more "
+            "schedules may exist beyond this cap."
+        )
+    else:
+        logger.info(
+            f"Found {len(collector.schedules)} schedule(s); search exhausted all "
+            "possibilities naturally."
+        )
+
     return collector.schedules
 
 if __name__ == "__main__":
-    config = load_config()
-    
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+
+    config, verbose = load_config()
+
+    logging_setup.setup_logging(config["paths"]["output_dir"], timestamp, verbose=verbose)
+
     model, class_vars, raw_class_list, semester = build_schedule(config)
-    print("Model built successfully.")
+    logger.info("Model built successfully.")
 
     schedules = solve_model(model, class_vars, limit=config["solver"]["solution_limit"])
 
     if schedules:
         # sort solutions by penalties
-        print("Scoring and sorting schedules...")
+        logger.info("Scoring and sorting schedules...")
         ranked_schedules = penalties.sort_schedules(schedules, raw_class_list, config["penalties"])
 
         # export to markdown
@@ -200,7 +267,8 @@ if __name__ == "__main__":
             raw_class_list,
             semester=semester,
             output_dir=config["paths"]["output_dir"],
-            top_n=config["solver"]["export_top_n"]
+            top_n=config["solver"]["export_top_n"],
+            timestamp=timestamp
         )
 
         # export to HTML/CSS
@@ -210,7 +278,8 @@ if __name__ == "__main__":
             config=config,
             semester=semester,
             output_dir=config["paths"]["output_dir"],
-            top_n=config["solver"]["export_top_n"]
+            top_n=config["solver"]["export_top_n"],
+            timestamp=timestamp
         )
     else:
-        print("No schedules to export (Model INFEASIBLE).")
+        logger.warning("No schedules to export - model is INFEASIBLE.")

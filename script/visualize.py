@@ -1,6 +1,9 @@
+import logging
 import os
 import json
 from datetime import datetime, timedelta
+
+logger = logging.getLogger(__name__)
 
 def _mins_to_time(mins):
     """Converts minutes since midnight to HH:MM format."""
@@ -27,10 +30,11 @@ def _get_week_labels(start_date_str, max_week=25):
             labels[w] = f"Tuần {w} ({w_start.strftime('%d/%m')} - {w_end.strftime('%d/%m')})"
     return labels
 
-def to_html(ranked_schedules, class_list, config, semester="?", output_dir="output", top_n=5):
+def to_html(ranked_schedules, class_list, config, semester="?", output_dir="output", top_n=5, timestamp=None):
     """Exports top schedules to an interactive, weekly HTML timetable."""
     os.makedirs(output_dir, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+    if timestamp is None:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     output_path = os.path.join(output_dir, f"schedules-{semester}-{timestamp}.html")
 
     # 1. Parse configuration
@@ -198,4 +202,4 @@ def to_html(ranked_schedules, class_list, config, semester="?", output_dir="outp
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("\n".join(html_content))
         
-    print(f"Exported interactive visual timetable to {output_path}")
+    logger.info(f"Exported interactive visual timetable to {output_path}")

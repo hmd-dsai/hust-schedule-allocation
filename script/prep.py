@@ -1,7 +1,10 @@
 import json
+import logging
 import re
 import pandas as pd
 from typing import TypedDict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 class Interval(TypedDict):
     dotw: int
@@ -31,11 +34,16 @@ def _load_and_clean_timetable(file_path: str) -> pd.DataFrame:
     """Intelligently loads CSV or XLSX and auto-detects the header row."""
     # Load raw data (unknown header row)
     if file_path.lower().endswith('.xlsx'):
-        df_raw = pd.read_excel(file_path, header=None)
+        reader = pd.read_excel
     elif file_path.lower().endswith('.csv'):
-        df_raw = pd.read_csv(file_path, header=None)
+        reader = pd.read_csv
     else:
         raise ValueError("Unsupported file format. Please provide a .csv or .xlsx file.")
+
+    try:
+        df_raw = reader(file_path, header=None)
+    except Exception as e:
+        raise ValueError(f"Failed to read timetable file '{file_path}': {e}") from e
 
     # Find the header row
     header_idx = None
@@ -58,9 +66,9 @@ def _load_and_clean_timetable(file_path: str) -> pd.DataFrame:
     return df_cleaned
 
 
-def _resolve_time(time_str, dotw, room_str):
+def _resolve_time(time_str, dotw, room_str, class_id=None):
     """Parses '1505-1730' and '3.0' into the required time dictionary."""
-    if pd.isna(time_str) or pd.isna(dotw): 
+    if pd.isna(time_str) or pd.isna(dotw):
         return None
 
     try:
@@ -70,7 +78,7 @@ def _resolve_time(time_str, dotw, room_str):
 
         day_start = (start_hour * 60) + start_min
         day_end = (end_hour * 60) + end_min
-        
+
         day_offset = (int(dotw) - 2) * 1440
 
         return {
@@ -81,7 +89,11 @@ def _resolve_time(time_str, dotw, room_str):
             "absEnd": day_offset + day_end,
             "room": str(room_str) if pd.notna(room_str) else "N/A"
         }
-    except Exception:
+    except Exception as e:
+        logger.warning(
+            f"Skipping malformed time interval for class '{class_id}': "
+            f"time='{time_str}', dotw='{dotw}' ({e})"
+        )
         return None
 
 
@@ -94,32 +106,50 @@ def _resolve_semester(df, reqs):
         if not non_null.empty:
             raw = non_null.iloc[0]
             try:
-                return str(int(raw))
+                sem = str(int(raw))
             except (TypeError, ValueError):
-                return str(raw).strip()
+                sem = str(raw).strip()
+            logger.debug(f"Semester resolved from 'Kỳ' column: '{sem}'")
+            return sem
 
     json_semester = reqs.get("semester")
     if json_semester:
-        return str(json_semester).strip()
+        sem = str(json_semester).strip()
+        logger.debug(
+            f"'Kỳ' column absent/empty; semester resolved from course JSON "
+            f"'semester' field: '{sem}'"
+        )
+        return sem
 
+    logger.warning(
+        "Could not resolve semester from 'Kỳ' column or JSON 'semester' field; "
+        "using placeholder '?' — this will appear in output filenames/titles."
+    )
     return "?"
 
 
-def _resolve_weeks(week_str):
+def _resolve_weeks(week_str, class_id=None):
     """Parses '2-9,11-18' into a flat list of integers."""
-    if pd.isna(week_str): 
+    if pd.isna(week_str):
         return []
-        
-    weeks = []
-    for part in str(week_str).split(','):
-        if '-' in part:
-            start, end = part.split('-')
-            weeks.extend(range(int(start), int(end) + 1))
-        else:
-            weeks.append(int(part))
-            
-    # sort, remove duplicates
-    return sorted(list(set(weeks)))
+
+    try:
+        weeks = []
+        for part in str(week_str).split(','):
+            if '-' in part:
+                start, end = part.split('-')
+                weeks.extend(range(int(start), int(end) + 1))
+            else:
+                weeks.append(int(part))
+
+        # sort, remove duplicates
+        return sorted(list(set(weeks)))
+    except (ValueError, IndexError) as e:
+        logger.warning(
+            f"Skipping malformed 'Tuần' (weeks) value for class '{class_id}': "
+            f"'{week_str}' ({e}). Class will have an empty weeks list."
+        )
+        return []
 
 
 def _group_classes(df_subset):
@@ -138,21 +168,37 @@ def _group_classes(df_subset):
                 "type": row["Loại_lớp"],
                 "attachedClassID": attached_id,
                 "intervals": [],
-                "weeks": _resolve_weeks(row["Tuần"])
+                "weeks": _resolve_weeks(row["Tuần"], class_id=class_id)
             }
-            
-        interval = _resolve_time(row["Thời_gian"], row["Thứ"], row["Phòng"])
+
+        interval = _resolve_time(row["Thời_gian"], row["Thứ"], row["Phòng"], class_id=class_id)
         if interval:
             class_dict[class_id]["intervals"].append(interval)
             
     return list(class_dict.values())
 
 
+def _validate_course_json(reqs, course_path: str):
+    """Fail fast with a clear message if the course JSON is missing required structure."""
+    if "courses" not in reqs:
+        raise ValueError(
+            f"Course requirements JSON '{course_path}' is missing required top-level "
+            "key 'courses'."
+        )
+
+
 def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseObj]]:
     df = _load_and_clean_timetable(timetable_path)
 
-    with open(course_path, 'r', encoding='utf-8') as f:
-        reqs = json.load(f)
+    try:
+        with open(course_path, 'r', encoding='utf-8') as f:
+            reqs = json.load(f)
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Course requirements file not found: '{course_path}'")
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Course requirements file '{course_path}' is not valid JSON: {e}") from e
+
+    _validate_course_json(reqs, course_path)
 
     semester = _resolve_semester(df, reqs)
 
@@ -217,6 +263,11 @@ def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseO
         obj["classesReg"] = _group_classes(reg_classes_sr)
         obj["classesTN"] = _group_classes(tn_classes_sr)
 
+        logger.debug(
+            f"Course '{obj['courseID']}': matched {len(obj['classesReg'])} classesReg, "
+            f"{len(obj['classesTN'])} classesTN."
+        )
+
         # case required course matched zero classes (typo'd courseID, course not
         # offered this semester, or a 'kw' filter that excluded every section)
         if obj["isRequired"] and not obj["classesReg"] and not obj["classesTN"]:
@@ -226,6 +277,13 @@ def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseO
                 "a typo, the course isn't offered this semester, or your 'kw' filter "
                 "excluded every section. If this is intentional, set "
                 "\"isRequired\": false in your course JSON."
+            )
+        elif not obj["classesReg"] and not obj["classesTN"]:
+            # optional course matched zero classes - not fatal, but worth flagging
+            logger.warning(
+                f"Optional course '{obj['courseID']}' matched zero classes "
+                "(typo'd courseID, kw filter matched nothing, or not offered this "
+                "semester); it will be silently excluded from the model."
             )
 
         class_list.append(obj)
