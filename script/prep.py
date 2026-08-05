@@ -207,7 +207,10 @@ def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseO
     for course in reqs["courses"]:
         obj = {
             "courseID": course["courseID"],
-            "courseName": "N/A",
+            # Seed from the user-provided JSON name as a fallback; the official
+            # timetable's own name (Tên_HP) takes priority below if the course
+            # is actually found there.
+            "courseName": str(course["courseName"]) if course.get("courseName") else "N/A",
             "isRequired": course.get("isRequired", True),
             "credits": 0
         }

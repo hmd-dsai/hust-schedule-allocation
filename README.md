@@ -132,8 +132,6 @@ Your desired classes are defined via a JSON file. Create a file named after the 
             "courseID": "MI1131E",
             "courseName": "Calculus III",
             "isRequired": true,
-            "separateLTBT": true,
-            "hasTN": false,
             "kw": [
                 "CTTT Data Science, An toàn KG - TA-K70S"
             ],
@@ -143,8 +141,6 @@ Your desired classes are defined via a JSON file. Create a file named after the 
             "courseID": "PE2501",
             "courseName": "Cầu lông 1",
             "isRequired": false,
-            "separateLTBT": false,
-            "hasTN": false,
             "kw": [],
             "classIDs": ["123456"]
         }
@@ -157,8 +153,8 @@ Your desired classes are defined via a JSON file. Create a file named after the 
 * **`isRequired`**: Set to `true` to force the solver to include it. Set to `false` if it is optional.
 * **`kw`**: An array of exact strings to look for in the `Ghi_chú` column (e.g., program restrictions). Leave the array empty `[]` to accept **all** available classes for that course regardless of the program note.
 * **`classIDs`**: An array of exact class registration codes (Mã lớp) to lock the solver onto — useful for joining a specific class a friend is already registered in. When non-empty, this **overrides** `kw` matching entirely. If any listed ID isn't found in the timetable, the pipeline raises an error immediately instead of silently ignoring it.
-* **`courseName`**, **`semester`**, **`dateGenerated`**: informational only, not read by the pipeline.
-* **`separateLTBT`**, **`hasTN`**: reserved fields, **not currently consumed** by `prep.py` or `main.py` — the solver already auto-detects LT/BT/TN structure from the `Loại_lớp` column, so editing these has no effect yet.
+* **`courseName`**: used only as a fallback if the course isn't found in the timetable (typo, not offered, or filtered out entirely) — the timetable's own official name always takes priority when the course is actually found there.
+* **`semester`**, **`dateGenerated`**: informational only, not read by the pipeline.
 
 ---
 
