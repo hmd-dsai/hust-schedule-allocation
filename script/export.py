@@ -39,8 +39,7 @@ def to_markdown(ranked_schedules, class_list, semester="?", output_dir="output",
                 "courseName": course_name,
                 "credits": course_credits,
                 "type": cls["type"],
-                "intervals": cls["intervals"],
-                "weeks": cls["weeks"]
+                "intervals": cls["intervals"]
             }
             
     lines = [f"# Top Recommended Schedules - HUST {semester}\n"]
@@ -74,15 +73,16 @@ def to_markdown(ranked_schedules, class_list, semester="?", output_dir="output",
             c_id = info["courseID"]
             c_name = info["courseName"]
             c_type = info["type"]
-            weeks_str = _format_weeks(info["weeks"])
-            
-            # a class may have multiple intervals
+
+            # a class may have multiple intervals, each with its own week range
+            # (e.g. it moves to a different room partway through the semester)
             for interval in info["intervals"]:
                 day = interval["dotw"]
                 t_start = _mins_to_time(interval["dayStart"])
                 t_end = _mins_to_time(interval["dayEnd"])
                 room = interval.get("room", "N/A")
-                
+                weeks_str = _format_weeks(interval["weeks"])
+
                 # save a sorting key (day, start time)
                 schedule_rows.append({
                     "sort_key": (day, interval["dayStart"]),

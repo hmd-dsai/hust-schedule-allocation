@@ -13,13 +13,17 @@ class Interval(TypedDict):
     absStart: int # minutes since 00:00 Monday
     absEnd: int
     room: str
+    weeks: List[int] # weeks this specific interval meets - not necessarily the
+                      # same as another interval of the same class (e.g. a class
+                      # that moves rooms partway through the semester has two
+                      # interval rows at the same day/time with different week
+                      # ranges)
 
 class ClassInfo(TypedDict):
     classID: str
     type: str
     attachedClassID: Optional[str]
     intervals: List[Interval]
-    weeks: List[int]
 
 class CourseObj(TypedDict):
     courseID: str
@@ -159,14 +163,22 @@ def _resolve_weeks(week_str, class_id=None):
 
 
 def _group_classes(df_subset):
-    """Iterates through rows, grouping split intervals into single class objects."""
+    """Iterates through rows, grouping split intervals into single class objects.
+
+    Each row's 'Tuần' (weeks) value is resolved per-row and attached to that
+    row's own interval, not shared across the whole class - a class can have
+    multiple rows at the same day/time with different week ranges (e.g. it
+    moves to a different room partway through the semester), and treating
+    the first row's weeks as authoritative for all of them would silently
+    misrepresent when the other row(s) actually meet.
+    """
     class_dict = {}
-    
+
     for _, row in df_subset.iterrows():
         class_id = str(int(row["Mã_lớp"])) if pd.notna(row["Mã_lớp"]) else None
         if not class_id:
             continue
-            
+
         if class_id not in class_dict: # init new class
             attached_id = str(int(row["Mã_lớp_kèm"])) if pd.notna(row["Mã_lớp_kèm"]) else None
             class_dict[class_id] = {
@@ -174,13 +186,13 @@ def _group_classes(df_subset):
                 "type": row["Loại_lớp"],
                 "attachedClassID": attached_id,
                 "intervals": [],
-                "weeks": _resolve_weeks(row["Tuần"], class_id=class_id)
             }
 
         interval = _resolve_time(row["Thời_gian"], row["Thứ"], row["Phòng"], class_id=class_id)
         if interval:
+            interval["weeks"] = _resolve_weeks(row["Tuần"], class_id=class_id)
             class_dict[class_id]["intervals"].append(interval)
-            
+
     return list(class_dict.values())
 
 

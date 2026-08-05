@@ -61,12 +61,14 @@ def to_html(ranked_schedules, class_list, config, semester="?", output_dir="outp
                 "courseID": c_id,
                 "type": cls["type"],
                 "intervals": cls["intervals"],
-                "weeks": cls["weeks"],
                 "color": course_colors[c_id]
             }
-            if cls["weeks"]:
-                global_min_week = min(global_min_week, min(cls["weeks"]))
-                global_max_week = max(global_max_week, max(cls["weeks"]))
+            # each interval carries its own week range (a class may move rooms
+            # partway through the semester, at the same day/time)
+            for interval in cls["intervals"]:
+                if interval["weeks"]:
+                    global_min_week = min(global_min_week, min(interval["weeks"]))
+                    global_max_week = max(global_max_week, max(interval["weeks"]))
 
     # Fallback if no weeks found
     if global_min_week == 999: global_min_week = 1
@@ -140,7 +142,7 @@ def to_html(ranked_schedules, class_list, config, semester="?", output_dir="outp
                         # Positioning logic (Offset from 6:00 AM / 360 mins)
                         top_px = interval["dayStart"] - 360
                         height_px = interval["dayEnd"] - interval["dayStart"]
-                        weeks_json = json.dumps(info["weeks"])
+                        weeks_json = json.dumps(interval["weeks"])
                         room = interval.get('room', 'N/A')
                         
                         block = f"""

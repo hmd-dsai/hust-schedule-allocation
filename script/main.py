@@ -124,16 +124,16 @@ def build_schedule(config):
             class_id = cls["classID"]
             class_vars[class_id] = model.NewBoolVar(f'sel_{class_id}')
 
-            if cls["intervals"] and not cls["weeks"]:
-                logger.warning(
-                    f"Class '{class_id}' has {len(cls['intervals'])} time interval(s) "
-                    "but an empty 'weeks' list - it will be UNCONSTRAINED by no-overlap "
-                    "logic (no conflict checking applied). Likely caused by malformed "
-                    "'Tuần' data upstream."
-                )
-
             for i, interval in enumerate(cls["intervals"]):
-                for week in cls["weeks"]:
+                if not interval["weeks"]:
+                    logger.warning(
+                        f"Class '{class_id}' interval #{i} has an empty 'weeks' list "
+                        "- it will be UNCONSTRAINED by no-overlap logic (no conflict "
+                        "checking applied). Likely caused by malformed 'Tuần' data "
+                        "upstream."
+                    )
+
+                for week in interval["weeks"]:
                     week_offset = (week - 1) * 10080
                     
                     start = week_offset + interval["absStart"]
