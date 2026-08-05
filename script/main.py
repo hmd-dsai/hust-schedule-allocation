@@ -162,6 +162,15 @@ def build_schedule(config):
         bt_classes = [c for c in course['classesReg'] if c['type'] == 'BT']
         lt_classes = [c for c in course['classesReg'] if c['type'] == 'LT']
 
+        bucketed_ids = {c['classID'] for c in ltbt_classes + bt_classes + lt_classes}
+        for c in course['classesReg']:
+            if c['classID'] not in bucketed_ids:
+                logger.warning(
+                    f"Class '{c['classID']}' in course '{course['courseID']}' has an "
+                    f"unrecognized type '{c['type']}' (expected LT, BT, or LT+BT) - it "
+                    "will float UNCONSTRAINED by the LT/BT selection logic."
+                )
+
         primary_vars = [class_vars[c['classID']] for c in ltbt_classes + bt_classes] # only cares about BT / LT+BT
         
         if primary_vars:

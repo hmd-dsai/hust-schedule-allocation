@@ -63,6 +63,12 @@ def _load_and_clean_timetable(file_path: str) -> pd.DataFrame:
     # Strip any trailing whitespace from column names just to be safe
     df_cleaned.columns = df_cleaned.columns.str.strip()
 
+    # Normalize 'Loại_lớp' (class type) here, once, since it's compared against
+    # exact string literals ('LT', 'BT', 'LT+BT', 'TN') in several places below
+    # and in main.py - stray whitespace in the source cell would otherwise make
+    # a class silently fail to match any of them.
+    df_cleaned["Loại_lớp"] = df_cleaned["Loại_lớp"].str.strip()
+
     return df_cleaned
 
 
