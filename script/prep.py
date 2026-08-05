@@ -217,6 +217,17 @@ def preprocess(timetable_path: str, course_path: str) -> tuple[str, List[CourseO
         obj["classesReg"] = _group_classes(reg_classes_sr)
         obj["classesTN"] = _group_classes(tn_classes_sr)
 
+        # case required course matched zero classes (typo'd courseID, course not
+        # offered this semester, or a 'kw' filter that excluded every section)
+        if obj["isRequired"] and not obj["classesReg"] and not obj["classesTN"]:
+            raise ValueError(
+                f"CRITICAL ERROR: Required course '{obj['courseID']}' matched zero "
+                "classes in the timetable data. This usually means the courseID has "
+                "a typo, the course isn't offered this semester, or your 'kw' filter "
+                "excluded every section. If this is intentional, set "
+                "\"isRequired\": false in your course JSON."
+            )
+
         class_list.append(obj)
 
     return semester, class_list

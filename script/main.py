@@ -103,7 +103,15 @@ def build_schedule(config):
                 model.AddExactlyOne(primary_vars)
             else:
                 model.AddAtMostOne(primary_vars)
-                
+        elif req and course['classesReg']:
+            # classesReg has entries (e.g. LT-only sections) but none are BT/LT+BT,
+            # so nothing would actually be enforced/selectable for this required course.
+            raise ValueError(
+                f"CRITICAL ERROR: Required course '{course['courseID']}' only matched "
+                "LT (lecture-only) sections with no linked BT/LT+BT class to select "
+                "from. Cannot enforce selection for this course - check the timetable data."
+            )
+
         # Link LT to BT
         for lt in lt_classes:
             lt_id = lt['classID']
