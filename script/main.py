@@ -13,6 +13,18 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
+# Repo root, computed from this file's own location (script/main.py -> repo root)
+# so the tool works regardless of the caller's current working directory.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _anchor_path(path, base_dir):
+    """Resolves a possibly-relative path against base_dir. Absolute paths pass through
+    unchanged."""
+    if os.path.isabs(path):
+        return path
+    return os.path.join(base_dir, path)
+
 
 def _validate_config(config, config_path):
     """Fail fast with a clear message if config.json is missing required structure."""
@@ -37,7 +49,7 @@ def load_config():
 
     # Setup argparse
     parser = argparse.ArgumentParser(description="HUST Schedule Allocator")
-    parser.add_argument("--config", type=str, default="config.json", help="Path to the config file")
+    parser.add_argument("--config", type=str, default=os.path.join(PROJECT_ROOT, "config.json"), help="Path to the config file (default: config.json in the repo root, regardless of current directory)")
     parser.add_argument("--data", type=str, help="Override path to the university timetable CSV")
     parser.add_argument("--course", type=str, help="Override path to the requested courses JSON")
     parser.add_argument("--min_credits", type=int, help="Override minimum credits limit")
@@ -59,7 +71,16 @@ def load_config():
 
     _validate_config(config, args.config)
 
+    # Resolve relative paths.* entries against the config file's own directory
+    # (not the current working directory) so the project stays runnable/relocatable
+    # regardless of where the user launches it from. Absolute paths are untouched.
+    config_dir = os.path.dirname(os.path.abspath(args.config))
+    config["paths"]["data"] = _anchor_path(config["paths"]["data"], config_dir)
+    config["paths"]["course"] = _anchor_path(config["paths"]["course"], config_dir)
+    config["paths"]["output_dir"] = _anchor_path(config["paths"]["output_dir"], config_dir)
+
     # 3. Override JSON defaults with CLI arguments if they were provided
+    # (CLI-provided paths are left CWD-relative, as normal shell semantics expect)
     if args.data:
         config["paths"]["data"] = args.data
     if args.course:
