@@ -9,6 +9,7 @@ import argparse
 import json
 import logging
 import os
+import shutil
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
@@ -361,7 +362,10 @@ if __name__ == "__main__":
 
     config, verbose = load_config()
 
-    logging_setup.setup_logging(config["paths"]["output_dir"], timestamp, verbose=verbose)
+    # Every artifact from this run lives together in output/run_<timestamp>/,
+    # instead of accumulating as loose same-named-but-timestamped files directly
+    # in output/.
+    run_dir = logging_setup.setup_logging(config["paths"]["output_dir"], timestamp, verbose=verbose)
 
     model, class_vars, raw_class_list, semester, class_weights = build_schedule(config)
     logger.info("Model built successfully.")
@@ -380,9 +384,8 @@ if __name__ == "__main__":
             top_schedules,
             raw_class_list,
             semester=semester,
-            output_dir=config["paths"]["output_dir"],
-            top_n=len(top_schedules),
-            timestamp=timestamp
+            run_dir=run_dir,
+            top_n=len(top_schedules)
         )
 
         # export to HTML/CSS
@@ -391,9 +394,19 @@ if __name__ == "__main__":
             raw_class_list,
             config=config,
             semester=semester,
-            output_dir=config["paths"]["output_dir"],
-            top_n=len(top_schedules),
-            timestamp=timestamp
+            run_dir=run_dir,
+            top_n=len(top_schedules)
         )
     else:
         logger.warning("No schedules to export - model is INFEASIBLE from the start.")
+
+    # Refresh a stable "latest" copy directly in output/ - bookmarkable/
+    # refreshable without hunting for the newest run_<timestamp>/ folder. Only
+    # ever reflects the last run that actually produced that file; a failed or
+    # empty run leaves whatever was there from the last successful one alone.
+    for handler in logging.getLogger().handlers:
+        handler.flush()
+    for filename in ("schedules.md", "schedules.html", "solver.log"):
+        src = os.path.join(run_dir, filename)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(config["paths"]["output_dir"], filename))

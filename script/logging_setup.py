@@ -3,16 +3,21 @@ import os
 
 
 def setup_logging(output_dir: str, timestamp: str, verbose: bool = False) -> str:
-    """Configures the root logger once, at process start.
+    """Configures the root logger once, at process start, and creates this run's
+    archive folder (output_dir/run_<timestamp>/) - the caller should write this
+    run's schedules.md/schedules.html into that same folder, so every artifact
+    from one run lives together instead of accumulating as loose files directly
+    in output_dir.
 
     Console handler: INFO by default, DEBUG if verbose=True.
     File handler: always DEBUG (the log file is the durable, complete record
     of a run, independent of what the user chose to see live on the console).
 
-    Returns the path to the log file.
+    Returns the per-run directory path.
     """
-    os.makedirs(output_dir, exist_ok=True)
-    log_path = os.path.join(output_dir, f"run-{timestamp}.log")
+    run_dir = os.path.join(output_dir, f"run-{timestamp}")
+    os.makedirs(run_dir, exist_ok=True)
+    log_path = os.path.join(run_dir, "solver.log")
 
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.DEBUG)
@@ -29,4 +34,4 @@ def setup_logging(output_dir: str, timestamp: str, verbose: bool = False) -> str
     file_handler.setFormatter(formatter)
     root_logger.addHandler(file_handler)
 
-    return log_path
+    return run_dir

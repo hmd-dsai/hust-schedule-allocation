@@ -53,9 +53,13 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 │   └── data/
 │       └── <raw timetable>.csv | .xlsx   <-- Unmodified university export (ignored in git)
 ├── output/                      <-- Generated results (ignored in git)
-│   ├── schedules-<semester>-<timestamp>.md
-│   ├── schedules-<semester>-<timestamp>.html
-│   └── run-<timestamp>.log
+│   ├── schedules.md             <-- Copy of the most recent run (bookmark/refresh-friendly)
+│   ├── schedules.html
+│   ├── solver.log
+│   └── run_<timestamp>/         <-- Full archive of every past run
+│       ├── schedules.md
+│       ├── schedules.html
+│       └── solver.log
 └── script/
     ├── main.py                 <-- Entry point: CLI/config loading, CP-SAT model, solver
     ├── prep.py                 <-- Raw file ingestion, header auto-detection, data cleaning
@@ -226,11 +230,13 @@ Relative paths inside `config.json` (`paths.data`, `paths.course`, `paths.output
 
 ## Output
 
-Each run generates three timestamped files in `output/`:
+Each run writes three files into its own `output/run_<timestamp>/` folder, so nothing accumulates as loose same-named files directly in `output/`:
 
-* **`schedules-<semester>-<timestamp>.md`** — a Markdown table of the (up to) `export_top_n` diverse schedules found, sorted by penalty score, with per-class day/time/room/week detail.
-* **`schedules-<semester>-<timestamp>.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
-* **`run-<timestamp>.log`** — the full log of that run (including DEBUG-level detail not shown on the console, unless `-v` was passed), useful for figuring out why a run behaved unexpectedly.
+* **`schedules.md`** — a Markdown table of the (up to) `export_top_n` diverse schedules found, sorted by penalty score, with per-class day/time/room/week detail.
+* **`schedules.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
+* **`solver.log`** — the full log of that run (including DEBUG-level detail not shown on the console, unless `-v` was passed), useful for figuring out why a run behaved unexpectedly.
+
+Right after, those same three files are copied up to `output/schedules.md` / `schedules.html` / `solver.log` — a stable "latest" set you can bookmark or keep open in a browser tab and just refresh, instead of hunting through `run_<timestamp>/` folders for the newest one. If a run fails or produces nothing, these stable copies are left untouched (they always reflect the last run that actually succeeded).
 
 Lower penalty score = better schedule.
 

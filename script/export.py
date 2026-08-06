@@ -1,6 +1,5 @@
 import logging
 import os
-from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -16,16 +15,12 @@ def _format_weeks(weeks):
         return ""
     return ",".join(map(str, weeks))
 
-def to_markdown(ranked_schedules, class_list, semester="?", output_dir="output", top_n=5, timestamp=None):
-    """Exports the top schedules to a clean Markdown table."""
+def to_markdown(ranked_schedules, class_list, semester="?", run_dir="output", top_n=5):
+    """Exports the top schedules to a clean Markdown table at run_dir/schedules.md."""
 
-    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(run_dir, exist_ok=True)
+    output_path = os.path.join(run_dir, "schedules.md")
 
-    # Generate dynamic filename based on semester and current timestamp
-    if timestamp is None:
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    output_path = os.path.join(output_dir, f"schedules-{semester}-{timestamp}.md")
-    
     # Build a lookup table to get course IDs and times from class IDs
     lookup = {}
     for crs in class_list:

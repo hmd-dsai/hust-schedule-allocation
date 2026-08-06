@@ -30,12 +30,10 @@ def _get_week_labels(start_date_str, max_week=25):
             labels[w] = f"Tuần {w} ({w_start.strftime('%d/%m')} - {w_end.strftime('%d/%m')})"
     return labels
 
-def to_html(ranked_schedules, class_list, config, semester="?", output_dir="output", top_n=5, timestamp=None):
-    """Exports top schedules to an interactive, weekly HTML timetable."""
-    os.makedirs(output_dir, exist_ok=True)
-    if timestamp is None:
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    output_path = os.path.join(output_dir, f"schedules-{semester}-{timestamp}.html")
+def to_html(ranked_schedules, class_list, config, semester="?", run_dir="output", top_n=5):
+    """Exports top schedules to an interactive, weekly HTML timetable at run_dir/schedules.html."""
+    os.makedirs(run_dir, exist_ok=True)
+    output_path = os.path.join(run_dir, "schedules.html")
 
     # 1. Parse configuration
     start_date_str = config.get("visual", {}).get("week_1_start")
