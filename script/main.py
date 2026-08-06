@@ -17,6 +17,12 @@ logger = logging.getLogger(__name__)
 # so the tool works regardless of the caller's current working directory.
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Integer scale used to turn each course's inverse-flexibility (1/N) into a CP-SAT-
+# friendly integer weight (see docs/ortools-update-3.md). Fixed rather than
+# configurable: only the ratio between this and config.json's diversity_threshold
+# actually matters, so exposing both would just be a redundant degree of freedom.
+DIVERSITY_WEIGHT_SCALE = 1000
+
 
 def _anchor_path(path, base_dir):
     """Resolves a possibly-relative path against base_dir. Absolute paths pass through
@@ -31,7 +37,7 @@ def _validate_config(config, config_path):
     required = {
         "paths": ["data", "course", "output_dir"],
         "constraints": ["min_credits", "max_credits"],
-        "solver": ["solution_limit", "export_top_n"],
+        "solver": ["solution_limit", "export_top_n", "diversity_threshold"],
     }
     for section, keys in required.items():
         if section not in config:
@@ -154,9 +160,20 @@ def build_schedule(config):
 
     # Constraint 2: LT/BT/TN
 
+    # Per-class weights for the diversity-generation Hamming distance (see
+    # docs/ortools-update-3.md): computed here, alongside the constraints that
+    # define each course's real options, so it can never drift out of sync with
+    # them. Restricted to primary_vars (LT+BT/BT) + TN classes - plain 'LT'
+    # classes are excluded since they're slaved to their BT via the equality
+    # constraint below, not an independent decision, and including them would
+    # just add redundant noise to the distance calculation. A course with fewer
+    # options (lower N) gets a higher weight, so the solver can't "fake"
+    # diversity by only ever wiggling a wide-open elective.
+    class_weights = {}
+
     for course in class_list:
         req = course['isRequired']
-        
+
         # LT / BT / LT+BT
         ltbt_classes = [c for c in course['classesReg'] if c['type'] == 'LT+BT']
         bt_classes = [c for c in course['classesReg'] if c['type'] == 'BT']
@@ -211,6 +228,17 @@ def build_schedule(config):
             else:
                 model.AddAtMostOne(tn_vars)
 
+        # Diversity weighting: N = this course's total number of real options
+        # (primary + TN combined). Fewer options -> higher weight, so a swap here
+        # counts for more toward the diversity threshold than an easy, wide-open
+        # elective swap would.
+        weighted_classes = ltbt_classes + bt_classes + course['classesTN']
+        n_options = len(weighted_classes)
+        if n_options > 0:
+            weight = DIVERSITY_WEIGHT_SCALE // n_options
+            for c in weighted_classes:
+                class_weights[c['classID']] = weight
+
     # Constraint 3: credits
     total_credits = 0
     for course in class_list:
@@ -223,7 +251,7 @@ def build_schedule(config):
     model.Add(total_credits >= min_credit)
     model.Add(total_credits <= max_credit)
 
-    return model, class_vars, class_list, semester
+    return model, class_vars, class_list, semester, class_weights
 
 
 class ScheduleCollector(cp_model.CpSolverSolutionCallback):
@@ -274,6 +302,60 @@ def solve_model(model, class_vars, limit=500):
 
     return collector.schedules
 
+
+def generate_diverse_schedules(model, class_vars, class_list, class_weights, penalties_cfg,
+                                batch_limit, target_count, diversity_threshold):
+    """Iterative Diverse Generation (see docs/ortools-update-3.md): repeatedly solves a
+    small batch, keeps only the single best-scoring schedule from each batch, then
+    injects a weighted Hamming distance constraint before the next iteration requiring
+    every future schedule to differ from this one by at least `diversity_threshold`
+    weighted units. Unlike banning a specific class outright, no option is ever made
+    permanently unreachable - a class can still reappear later as long as enough else
+    changes alongside it, which is what avoids the DFS-style search truncation a plain
+    "ban the bottleneck class" approach would cause.
+    """
+    top_schedules = []
+
+    for iteration in range(target_count):
+        schedules = solve_model(model, class_vars, limit=batch_limit)
+
+        if not schedules:
+            logger.warning(
+                f"Diverse generation stopped after {len(top_schedules)}/{target_count} "
+                "schedules - the accumulated diversity constraints made the model "
+                "INFEASIBLE."
+            )
+            break
+
+        ranked = penalties.sort_schedules(schedules, class_list, penalties_cfg)
+        winner = ranked[0]
+        top_schedules.append(winner)
+
+        # Restrict to the weighted universe (primary_vars + TN classes) - anything
+        # else (e.g. a slaved LT class) isn't an independent decision and is excluded.
+        selected_set = set(winner["classes"]) & class_weights.keys()
+        weight_sum_in_s = sum(class_weights[cid] for cid in selected_set)
+
+        # sum_{i not in S} W_i*V_i - sum_{i in S} W_i*V_i >= D_target - sum_{i in S} W_i
+        not_in_s_terms = [
+            class_weights[cid] * class_vars[cid]
+            for cid in class_weights
+            if cid not in selected_set
+        ]
+        in_s_terms = [class_weights[cid] * class_vars[cid] for cid in selected_set]
+
+        model.Add(sum(not_in_s_terms) - sum(in_s_terms) >= diversity_threshold - weight_sum_in_s)
+
+        logger.info(
+            f"Diverse generation {iteration + 1}/{target_count}: kept schedule "
+            f"(penalty {winner['penalty_score']}); future schedules must now differ "
+            f"from it by >= {diversity_threshold} weighted units."
+        )
+
+    top_schedules.sort(key=lambda x: x["penalty_score"])
+    return top_schedules
+
+
 if __name__ == "__main__":
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
 
@@ -281,35 +363,37 @@ if __name__ == "__main__":
 
     logging_setup.setup_logging(config["paths"]["output_dir"], timestamp, verbose=verbose)
 
-    model, class_vars, raw_class_list, semester = build_schedule(config)
+    model, class_vars, raw_class_list, semester, class_weights = build_schedule(config)
     logger.info("Model built successfully.")
 
-    schedules = solve_model(model, class_vars, limit=config["solver"]["solution_limit"])
+    top_schedules = generate_diverse_schedules(
+        model, class_vars, raw_class_list, class_weights,
+        config["penalties"],
+        batch_limit=config["solver"]["solution_limit"],
+        target_count=config["solver"]["export_top_n"],
+        diversity_threshold=config["solver"]["diversity_threshold"],
+    )
 
-    if schedules:
-        # sort solutions by penalties
-        logger.info("Scoring and sorting schedules...")
-        ranked_schedules = penalties.sort_schedules(schedules, raw_class_list, config["penalties"])
-
+    if top_schedules:
         # export to markdown
         export.to_markdown(
-            ranked_schedules,
+            top_schedules,
             raw_class_list,
             semester=semester,
             output_dir=config["paths"]["output_dir"],
-            top_n=config["solver"]["export_top_n"],
+            top_n=len(top_schedules),
             timestamp=timestamp
         )
 
         # export to HTML/CSS
         visualize.to_html(
-            ranked_schedules,
+            top_schedules,
             raw_class_list,
             config=config,
             semester=semester,
             output_dir=config["paths"]["output_dir"],
-            top_n=config["solver"]["export_top_n"],
+            top_n=len(top_schedules),
             timestamp=timestamp
         )
     else:
-        logger.warning("No schedules to export - model is INFEASIBLE.")
+        logger.warning("No schedules to export - model is INFEASIBLE from the start.")

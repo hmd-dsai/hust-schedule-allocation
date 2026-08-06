@@ -17,8 +17,9 @@
         "gap_day_weight": 50
     },
     "solver": {
-        "solution_limit": 500,
-        "export_top_n": 5
+        "solution_limit": 50,
+        "export_top_n": 10,
+        "diversity_threshold": 1000
     },
     "visual": {
         "week_1_start": "2026-08-31"
