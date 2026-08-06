@@ -11,6 +11,7 @@
 *   [Data Preparation](#data-preparation)
 *   [Course Configuration](#course-configuration)
 *   [Pipeline Configuration (config.json)](#pipeline-configuration-configjson)
+    *   [How Diverse Generation Works](#how-diverse-generation-works)
 *   [Running the Allocator](#running-the-allocator)
 *   [Output](#output)
 *   [Customization](#customization)
@@ -172,9 +173,25 @@ All runtime parameters live in `config.json` at the repo root:
 | `penalties.late_afternoon_threshold` / `late_afternoon_weight` | Minute-of-day cutoff (default `950` = 15:50) and penalty applied to classes ending later. |
 | `penalties.unique_day_weight` | Penalty per distinct weekday you must be on campus. |
 | `penalties.gap_day_weight` | Penalty per non-consecutive day gap in your weekly schedule. |
-| `solver.solution_limit` | Max number of feasible schedules CP-SAT will enumerate before stopping. |
-| `solver.export_top_n` | Number of best-scoring schedules to write to the Markdown/HTML output. |
+| `solver.solution_limit` | Max number of feasible schedules CP-SAT enumerates **per diversity-generation round** (not a total cap across the whole run — see below). |
+| `solver.export_top_n` | Target number of *diverse* schedules to generate. You may get fewer if the course list doesn't have enough real flexibility left to keep satisfying the diversity requirement — see below. |
+| `solver.diversity_threshold` | How different each new schedule must be from every schedule already found, before it's accepted. See [How Diverse Generation Works](#how-diverse-generation-works). |
 | `visual.week_1_start` | Calendar date (`YYYY-MM-DD`) of Week 1, used to label real dates in the HTML timetable. |
+
+### How Diverse Generation Works
+
+Rather than solving once and taking the top `export_top_n` best-scoring schedules (which tends to return N near-identical schedules that just swap one interchangeable class), the allocator generates them one at a time:
+
+1. Solve for up to `solution_limit` feasible schedules, and keep only the single best-scoring one (by penalty).
+2. Before solving again, tell the solver: *"every future schedule must differ from this one by at least `diversity_threshold` points."*
+3. Repeat until `export_top_n` schedules have been kept, or the accumulated diversity requirements make it impossible to find another one that's different enough — whichever comes first. (If you ask for 10 and your course list only has enough real flexibility for 6 genuinely distinct options, you'll get 6, not 10 padded-out near-duplicates.)
+
+**What counts as "different"?** Every class is worth `1000 / N` points, where `N` is how many real alternatives its course has (only counting the actual decision points — a lecture+lab combo, or a standalone practicum session; not the internal lecture/lab split, since picking a lab section already implies its lecture). Two schedules' "distance" is the sum of the points for every class that's in one but not the other. A course with only 2 options is worth up to 500 points per class — swapping it alone can satisfy the whole default threshold of `1000`. A wide-open elective with 30 sections is worth only ~33 points per class — nowhere near enough on its own, so the solver can't fake diversity by only ever wiggling something you don't care about; it has to actually change a course that matters.
+
+**Tuning it:**
+* **Lower `diversity_threshold`** → schedules can be more similar to each other, but you're more likely to actually get all `export_top_n` of them.
+* **Raise `diversity_threshold`** → schedules are guaranteed to differ more substantially, at the cost of possibly getting fewer than `export_top_n` back.
+* The default `1000` guarantees *at least* one meaningfully different class per pair of schedules, but — as above — for a very rigid course (2–3 options) that alone can be enough to satisfy the threshold once. If you're seeing two schedules that feel too similar, try raising the threshold a bit (e.g. `1200`–`1500`).
 
 Any of these can be overridden per-run without editing the file, via CLI flags:
 
@@ -211,7 +228,7 @@ Relative paths inside `config.json` (`paths.data`, `paths.course`, `paths.output
 
 Each run generates three timestamped files in `output/`:
 
-* **`schedules-<semester>-<timestamp>.md`** — a Markdown table of the top `export_top_n` schedules, sorted by penalty score, with per-class day/time/room/week detail.
+* **`schedules-<semester>-<timestamp>.md`** — a Markdown table of the (up to) `export_top_n` diverse schedules found, sorted by penalty score, with per-class day/time/room/week detail.
 * **`schedules-<semester>-<timestamp>.html`** — a self-contained, color-coded weekly grid for the same schedules, with Prev/Next buttons to page through calendar weeks (dates derived from `visual.week_1_start`).
 * **`run-<timestamp>.log`** — the full log of that run (including DEBUG-level detail not shown on the console, unless `-v` was passed), useful for figuring out why a run behaved unexpectedly.
 
