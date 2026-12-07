@@ -1,0 +1,8 @@
+[client]
+toolbarMode = "minimal"   # hide the developer "Deploy" menu from visitors
+
+[server]
+maxUploadSize = 20        # MB; HUST timetable exports are ~1-2 MB
+
+[theme]
+primaryColor = "#c8102e"

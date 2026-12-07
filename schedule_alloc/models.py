@@ -1,0 +1,154 @@
+"""Plain data types shared by every layer. No I/O, no pandas, no OR-Tools."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+MINUTES_PER_DAY = 1440
+MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY
+
+# Class types as they appear in the timetable's 'Loại_lớp' column.
+LT = "LT"          # lecture, attached to one or more BT sections
+BT = "BT"          # exercise section; selecting one implies its LT
+LT_BT = "LT+BT"    # combined lecture + exercise, selected on its own
+TN = "TN"          # lab/practicum, chosen independently of LT/BT
+PRIMARY_TYPES = (LT_BT, BT)
+
+
+@dataclass(frozen=True)
+class Interval:
+    """One weekly meeting of a section. A section may have several (different
+    days, or the same slot in a different room for some weeks)."""
+    dotw: int            # HUST day numbering: 2 = Monday ... 8 = Sunday
+    day_start: int       # minutes since midnight
+    day_end: int
+    room: str
+    weeks: tuple[int, ...]  # weeks this meeting happens (timetable numbering)
+
+    @property
+    def abs_start(self) -> int:
+        """Minutes since 00:00 Monday."""
+        return (self.dotw - 2) * MINUTES_PER_DAY + self.day_start
+
+    @property
+    def abs_end(self) -> int:
+        return (self.dotw - 2) * MINUTES_PER_DAY + self.day_end
+
+
+@dataclass(frozen=True)
+class Section:
+    """A registrable class (one 'Mã_lớp')."""
+    class_id: str
+    type: str | None
+    attached_class_id: str | None
+    intervals: tuple[Interval, ...]
+    note: str = ""          # 'Ghi_chú' - informational only, doesn't restrict registration
+
+
+@dataclass(frozen=True)
+class Course:
+    course_id: str
+    name: str
+    name_en: str
+    credits: int
+    sections: tuple[Section, ...]
+
+    @property
+    def reg_sections(self) -> tuple[Section, ...]:
+        """LT / BT / LT+BT (anything that isn't a lab)."""
+        return tuple(s for s in self.sections if s.type != TN)
+
+    @property
+    def tn_sections(self) -> tuple[Section, ...]:
+        return tuple(s for s in self.sections if s.type == TN)
+
+
+@dataclass(frozen=True)
+class Timetable:
+    semester: str
+    courses: dict[str, Course]  # keyed by course_id, in file order
+
+
+@dataclass(frozen=True)
+class CourseRequest:
+    """What the user asked for: one course, and optionally the exact sections."""
+    course_id: str
+    required: bool = True
+    pinned_class_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class SelectedCourse:
+    """A requested course narrowed down to the sections the solver may pick."""
+    course: Course
+    required: bool
+    sections: tuple[Section, ...]
+
+    @property
+    def reg_sections(self) -> tuple[Section, ...]:
+        return tuple(s for s in self.sections if s.type != TN)
+
+    @property
+    def tn_sections(self) -> tuple[Section, ...]:
+        return tuple(s for s in self.sections if s.type == TN)
+
+
+@dataclass(frozen=True)
+class BlockedSlot:
+    """A weekly time the user can't attend (job, club...): no class may overlap it."""
+    dotw: int    # HUST day numbering: 2 = Monday ... 8 = Sunday
+    start: int   # minutes since midnight
+    end: int
+
+    def overlaps(self, iv: Interval) -> bool:
+        return iv.dotw == self.dotw and iv.day_start < self.end and self.start < iv.day_end
+
+
+@dataclass(frozen=True)
+class Constraints:
+    """Hard rules: a schedule that breaks one is never returned."""
+    min_credits: int = 14
+    max_credits: int = 20
+    blocked: tuple[BlockedSlot, ...] = ()
+
+
+@dataclass(frozen=True)
+class Preferences:
+    """Soft rules: each adds penalty points per week; lower total is better."""
+    early_morning_threshold: int = 505   # 08:25
+    early_morning_weight: int = 100
+    late_afternoon_threshold: int = 950  # 15:50
+    late_afternoon_weight: int = 50
+    unique_day_weight: int = 300
+    gap_day_weight: int = 50             # per empty weekday between campus days
+
+
+@dataclass(frozen=True)
+class SolverSettings:
+    target_count: int = 10          # diverse schedules wanted
+    # Fraction (0-1] of the largest possible difference between two schedules
+    # that each new schedule must differ from every kept one by.
+    diversity_ratio: float = 0.3
+    max_time_per_round: float | None = None  # seconds; None = no cap
+
+
+@dataclass(frozen=True)
+class Schedule:
+    class_ids: tuple[str, ...]
+    penalty: int            # summed over every week of the semester (what's minimized)
+    per_week: float = 0.0   # penalty / weeks in the run: the number shown to users
+
+
+@dataclass(frozen=True)
+class Conflict:
+    """One of the user's choices that, together with the others in the same
+    explanation, makes every schedule impossible."""
+    kind: str                     # 'required' | 'pinned' | 'blocked' | 'min_credits' | 'max_credits'
+    course_id: str | None = None  # for 'required' / 'pinned'
+    slot: BlockedSlot | None = None
+
+
+@dataclass
+class SolveResult:
+    schedules: list[Schedule] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    conflicts: list[Conflict] = field(default_factory=list)  # set when no schedule exists

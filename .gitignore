@@ -15,3 +15,6 @@ output/
 # System & Python artifacts
 __pycache__/
 .DS_Store
+# Unofficial / draft timetables: usable locally (data/<anything>-draft/ with a
+# meta.json), never committed
+data/*-draft/

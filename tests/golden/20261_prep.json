@@ -1,0 +1,6823 @@
+{
+ "courses": [
+  {
+   "classesReg": [
+    {
+     "attachedClassID": null,
+     "classID": "175271",
+     "intervals": [
+      {
+       "absEnd": 550,
+       "absStart": 405,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175271",
+     "classID": "175272",
+     "intervals": [
+      {
+       "absEnd": 550,
+       "absStart": 405,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175271",
+     "classID": "175273",
+     "intervals": [
+      {
+       "absEnd": 550,
+       "absStart": 405,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175271",
+     "classID": "175274",
+     "intervals": [
+      {
+       "absEnd": 550,
+       "absStart": 405,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175275",
+     "intervals": [
+      {
+       "absEnd": 705,
+       "absStart": 560,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175275",
+     "classID": "175276",
+     "intervals": [
+      {
+       "absEnd": 705,
+       "absStart": 560,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175275",
+     "classID": "175277",
+     "intervals": [
+      {
+       "absEnd": 705,
+       "absStart": 560,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175275",
+     "classID": "175278",
+     "intervals": [
+      {
+       "absEnd": 705,
+       "absStart": 560,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 2,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175279",
+     "intervals": [
+      {
+       "absEnd": 1990,
+       "absStart": 1845,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175279",
+     "classID": "175280",
+     "intervals": [
+      {
+       "absEnd": 1990,
+       "absStart": 1845,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175279",
+     "classID": "175281",
+     "intervals": [
+      {
+       "absEnd": 1990,
+       "absStart": 1845,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175279",
+     "classID": "175282",
+     "intervals": [
+      {
+       "absEnd": 1990,
+       "absStart": 1845,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175283",
+     "intervals": [
+      {
+       "absEnd": 2145,
+       "absStart": 2000,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175283",
+     "classID": "175284",
+     "intervals": [
+      {
+       "absEnd": 2145,
+       "absStart": 2000,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175283",
+     "classID": "175285",
+     "intervals": [
+      {
+       "absEnd": 2145,
+       "absStart": 2000,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175283",
+     "classID": "175286",
+     "intervals": [
+      {
+       "absEnd": 2145,
+       "absStart": 2000,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 3,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175287",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175287",
+     "classID": "175288",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175287",
+     "classID": "175289",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175287",
+     "classID": "175290",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175291",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175291",
+     "classID": "175292",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175291",
+     "classID": "175293",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175291",
+     "classID": "175294",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175295",
+     "intervals": [
+      {
+       "absEnd": 4870,
+       "absStart": 4725,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175295",
+     "classID": "175296",
+     "intervals": [
+      {
+       "absEnd": 4870,
+       "absStart": 4725,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175295",
+     "classID": "175297",
+     "intervals": [
+      {
+       "absEnd": 4870,
+       "absStart": 4725,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175295",
+     "classID": "175298",
+     "intervals": [
+      {
+       "absEnd": 4870,
+       "absStart": 4725,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175299",
+     "intervals": [
+      {
+       "absEnd": 5025,
+       "absStart": 4880,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175299",
+     "classID": "175300",
+     "intervals": [
+      {
+       "absEnd": 5025,
+       "absStart": 4880,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175299",
+     "classID": "175301",
+     "intervals": [
+      {
+       "absEnd": 5025,
+       "absStart": 4880,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175299",
+     "classID": "175302",
+     "intervals": [
+      {
+       "absEnd": 5025,
+       "absStart": 4880,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 5,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175303",
+     "intervals": [
+      {
+       "absEnd": 6310,
+       "absStart": 6165,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175303",
+     "classID": "175304",
+     "intervals": [
+      {
+       "absEnd": 6310,
+       "absStart": 6165,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175303",
+     "classID": "175305",
+     "intervals": [
+      {
+       "absEnd": 6310,
+       "absStart": 6165,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175303",
+     "classID": "175306",
+     "intervals": [
+      {
+       "absEnd": 6310,
+       "absStart": 6165,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175307",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6320,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175307",
+     "classID": "175308",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6320,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175307",
+     "classID": "175309",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6320,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175307",
+     "classID": "175310",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6320,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 6,
+       "room": "D6-306",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175311",
+     "intervals": [
+      {
+       "absEnd": 7750,
+       "absStart": 7605,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175311",
+     "classID": "175312",
+     "intervals": [
+      {
+       "absEnd": 7750,
+       "absStart": 7605,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175311",
+     "classID": "175313",
+     "intervals": [
+      {
+       "absEnd": 7750,
+       "absStart": 7605,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175311",
+     "classID": "175314",
+     "intervals": [
+      {
+       "absEnd": 7750,
+       "absStart": 7605,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175315",
+     "intervals": [
+      {
+       "absEnd": 7905,
+       "absStart": 7760,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175315",
+     "classID": "175316",
+     "intervals": [
+      {
+       "absEnd": 7905,
+       "absStart": 7760,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175315",
+     "classID": "175317",
+     "intervals": [
+      {
+       "absEnd": 7905,
+       "absStart": 7760,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175315",
+     "classID": "175318",
+     "intervals": [
+      {
+       "absEnd": 7905,
+       "absStart": 7760,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 7,
+       "room": "D3-401",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175319",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175319",
+     "classID": "175320",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175319",
+     "classID": "175321",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175319",
+     "classID": "175322",
+     "intervals": [
+      {
+       "absEnd": 3430,
+       "absStart": 3285,
+       "dayEnd": 550,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175323",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175323",
+     "classID": "175324",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175323",
+     "classID": "175325",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175323",
+     "classID": "175326",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3440,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 4,
+       "room": "D3-501",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175327",
+     "intervals": [
+      {
+       "absEnd": 895,
+       "absStart": 750,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175327",
+     "classID": "175328",
+     "intervals": [
+      {
+       "absEnd": 895,
+       "absStart": 750,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175327",
+     "classID": "175329",
+     "intervals": [
+      {
+       "absEnd": 895,
+       "absStart": 750,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175327",
+     "classID": "175330",
+     "intervals": [
+      {
+       "absEnd": 895,
+       "absStart": 750,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175331",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 905,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175331",
+     "classID": "175332",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 905,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175331",
+     "classID": "175333",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 905,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175331",
+     "classID": "175334",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 905,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 2,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175335",
+     "intervals": [
+      {
+       "absEnd": 2335,
+       "absStart": 2190,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175335",
+     "classID": "175336",
+     "intervals": [
+      {
+       "absEnd": 2335,
+       "absStart": 2190,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175335",
+     "classID": "175337",
+     "intervals": [
+      {
+       "absEnd": 2335,
+       "absStart": 2190,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175335",
+     "classID": "175338",
+     "intervals": [
+      {
+       "absEnd": 2335,
+       "absStart": 2190,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175339",
+     "intervals": [
+      {
+       "absEnd": 2490,
+       "absStart": 2345,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175339",
+     "classID": "175340",
+     "intervals": [
+      {
+       "absEnd": 2490,
+       "absStart": 2345,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175339",
+     "classID": "175341",
+     "intervals": [
+      {
+       "absEnd": 2490,
+       "absStart": 2345,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175339",
+     "classID": "175342",
+     "intervals": [
+      {
+       "absEnd": 2490,
+       "absStart": 2345,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 3,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175343",
+     "intervals": [
+      {
+       "absEnd": 3775,
+       "absStart": 3630,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175343",
+     "classID": "175344",
+     "intervals": [
+      {
+       "absEnd": 3775,
+       "absStart": 3630,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175343",
+     "classID": "175345",
+     "intervals": [
+      {
+       "absEnd": 3775,
+       "absStart": 3630,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175343",
+     "classID": "175346",
+     "intervals": [
+      {
+       "absEnd": 3775,
+       "absStart": 3630,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175347",
+     "intervals": [
+      {
+       "absEnd": 3930,
+       "absStart": 3785,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175347",
+     "classID": "175348",
+     "intervals": [
+      {
+       "absEnd": 3930,
+       "absStart": 3785,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175347",
+     "classID": "175349",
+     "intervals": [
+      {
+       "absEnd": 3930,
+       "absStart": 3785,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175347",
+     "classID": "175350",
+     "intervals": [
+      {
+       "absEnd": 3930,
+       "absStart": 3785,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 4,
+       "room": "D7-106",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175351",
+     "intervals": [
+      {
+       "absEnd": 5215,
+       "absStart": 5070,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175351",
+     "classID": "175352",
+     "intervals": [
+      {
+       "absEnd": 5215,
+       "absStart": 5070,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175351",
+     "classID": "175353",
+     "intervals": [
+      {
+       "absEnd": 5215,
+       "absStart": 5070,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175351",
+     "classID": "175354",
+     "intervals": [
+      {
+       "absEnd": 5215,
+       "absStart": 5070,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175355",
+     "intervals": [
+      {
+       "absEnd": 5370,
+       "absStart": 5225,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175355",
+     "classID": "175356",
+     "intervals": [
+      {
+       "absEnd": 5370,
+       "absStart": 5225,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175355",
+     "classID": "175357",
+     "intervals": [
+      {
+       "absEnd": 5370,
+       "absStart": 5225,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175355",
+     "classID": "175358",
+     "intervals": [
+      {
+       "absEnd": 5370,
+       "absStart": 5225,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 5,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175359",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175359",
+     "classID": "175360",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175359",
+     "classID": "175361",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175359",
+     "classID": "175362",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175363",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175363",
+     "classID": "175364",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175363",
+     "classID": "175365",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175363",
+     "classID": "175366",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "TC-312",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175367",
+     "intervals": [
+      {
+       "absEnd": 8250,
+       "absStart": 8105,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 7,
+       "room": "D5-101",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175367",
+     "classID": "175368",
+     "intervals": [
+      {
+       "absEnd": 8250,
+       "absStart": 8105,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 7,
+       "room": "D5-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175367",
+     "classID": "175369",
+     "intervals": [
+      {
+       "absEnd": 8250,
+       "absStart": 8105,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 7,
+       "room": "D5-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175367",
+     "classID": "175370",
+     "intervals": [
+      {
+       "absEnd": 8250,
+       "absStart": 8105,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 7,
+       "room": "D5-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175371",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175371",
+     "classID": "175372",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175371",
+     "classID": "175373",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175371",
+     "classID": "175374",
+     "intervals": [
+      {
+       "absEnd": 6655,
+       "absStart": 6510,
+       "dayEnd": 895,
+       "dayStart": 750,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "175375",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "175375",
+     "classID": "175376",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175375",
+     "classID": "175377",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "175375",
+     "classID": "175378",
+     "intervals": [
+      {
+       "absEnd": 6810,
+       "absStart": 6665,
+       "dayEnd": 1050,
+       "dayStart": 905,
+       "dotw": 6,
+       "room": "D9-101",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "SSH1121",
+   "courseName": "Kinh tế chính trị Mác - Lênin",
+   "credits": 2,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": null,
+     "classID": "171241",
+     "intervals": [
+      {
+       "absEnd": 2280,
+       "absStart": 2190,
+       "dayEnd": 840,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D9-401",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "171241",
+     "classID": "171242",
+     "intervals": [
+      {
+       "absEnd": 2390,
+       "absStart": 2290,
+       "dayEnd": 950,
+       "dayStart": 850,
+       "dotw": 3,
+       "room": "D9-403",
+       "weeks": [
+        2,
+        4,
+        6,
+        8,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "171241",
+     "classID": "171243",
+     "intervals": [
+      {
+       "absEnd": 2390,
+       "absStart": 2290,
+       "dayEnd": 950,
+       "dayStart": 850,
+       "dotw": 3,
+       "room": "D9-403",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        17
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": null,
+     "classID": "176265",
+     "intervals": [
+      {
+       "absEnd": 4925,
+       "absStart": 4825,
+       "dayEnd": 605,
+       "dayStart": 505,
+       "dotw": 5,
+       "room": "D3-5-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "176265",
+     "classID": "176266",
+     "intervals": [
+      {
+       "absEnd": 3375,
+       "absStart": 3285,
+       "dayEnd": 495,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "C7-111",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "176265",
+     "classID": "176267",
+     "intervals": [
+      {
+       "absEnd": 3485,
+       "absStart": 3385,
+       "dayEnd": 605,
+       "dayStart": 505,
+       "dotw": 4,
+       "room": "C7-111",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "176265",
+     "classID": "176268",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3495,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 4,
+       "room": "C7-111",
+       "weeks": [
+        3,
+        5,
+        7,
+        9,
+        12,
+        14,
+        16,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    }
+   ],
+   "classesTN": [
+    {
+     "attachedClassID": "769151",
+     "classID": "769151",
+     "intervals": [
+      {
+       "absEnd": 1030,
+       "absStart": 780,
+       "dayEnd": 1030,
+       "dayStart": 780,
+       "dotw": 2,
+       "room": "D3-306",
+       "weeks": [
+        9,
+        11,
+        12
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769152",
+     "classID": "769152",
+     "intervals": [
+      {
+       "absEnd": 2470,
+       "absStart": 2220,
+       "dayEnd": 1030,
+       "dayStart": 780,
+       "dotw": 3,
+       "room": "D3-306",
+       "weeks": [
+        9,
+        11,
+        12
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769153",
+     "classID": "769153",
+     "intervals": [
+      {
+       "absEnd": 3910,
+       "absStart": 3660,
+       "dayEnd": 1030,
+       "dayStart": 780,
+       "dotw": 4,
+       "room": "D3-306",
+       "weeks": [
+        9,
+        11,
+        12
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769154",
+     "classID": "769154",
+     "intervals": [
+      {
+       "absEnd": 5350,
+       "absStart": 5100,
+       "dayEnd": 1030,
+       "dayStart": 780,
+       "dotw": 5,
+       "room": "D3-306",
+       "weeks": [
+        9,
+        11,
+        12
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769155",
+     "classID": "769155",
+     "intervals": [
+      {
+       "absEnd": 6790,
+       "absStart": 6540,
+       "dayEnd": 1030,
+       "dayStart": 780,
+       "dotw": 6,
+       "room": "D3-306",
+       "weeks": [
+        9,
+        11,
+        12
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769156",
+     "classID": "769156",
+     "intervals": [
+      {
+       "absEnd": 685,
+       "absStart": 430,
+       "dayEnd": 685,
+       "dayStart": 430,
+       "dotw": 2,
+       "room": "D3-306",
+       "weeks": [
+        13,
+        14,
+        15
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769157",
+     "classID": "769157",
+     "intervals": [
+      {
+       "absEnd": 2125,
+       "absStart": 1870,
+       "dayEnd": 685,
+       "dayStart": 430,
+       "dotw": 3,
+       "room": "D3-306",
+       "weeks": [
+        13,
+        14,
+        15
+       ]
+      }
+     ],
+     "type": "TN"
+    },
+    {
+     "attachedClassID": "769158",
+     "classID": "769158",
+     "intervals": [
+      {
+       "absEnd": 5005,
+       "absStart": 4750,
+       "dayEnd": 685,
+       "dayStart": 430,
+       "dotw": 5,
+       "room": "D3-306",
+       "weeks": [
+        13,
+        14,
+        15
+       ]
+      }
+     ],
+     "type": "TN"
+    }
+   ],
+   "courseID": "PH1120E",
+   "courseName": "Vật lý đại cương II",
+   "credits": 3,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": null,
+     "classID": "176262",
+     "intervals": [
+      {
+       "absEnd": 4815,
+       "absStart": 4725,
+       "dayEnd": 495,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D3-5-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT"
+    },
+    {
+     "attachedClassID": "176262",
+     "classID": "176263",
+     "intervals": [
+      {
+       "absEnd": 3485,
+       "absStart": 3385,
+       "dayEnd": 605,
+       "dayStart": 505,
+       "dotw": 4,
+       "room": "C7-223",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    },
+    {
+     "attachedClassID": "176262",
+     "classID": "176264",
+     "intervals": [
+      {
+       "absEnd": 3585,
+       "absStart": 3495,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 4,
+       "room": "C7-223",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "MI1131E",
+   "courseName": "Giải tích III",
+   "credits": 3,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "176272",
+     "classID": "176272",
+     "intervals": [
+      {
+       "absEnd": 2045,
+       "absStart": 1845,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D7-202",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "176273",
+     "classID": "176273",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6265,
+       "dayEnd": 705,
+       "dayStart": 505,
+       "dotw": 6,
+       "room": "D7-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "IT3160E",
+   "courseName": "Introduction to Artificial Intelligence",
+   "credits": 3,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "176270",
+     "classID": "176270",
+     "intervals": [
+      {
+       "absEnd": 2145,
+       "absStart": 2055,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 3,
+       "room": "D7-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      },
+      {
+       "absEnd": 6255,
+       "absStart": 6165,
+       "dayEnd": 495,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D7-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "176271",
+     "classID": "176271",
+     "intervals": [
+      {
+       "absEnd": 2045,
+       "absStart": 1845,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D7-201",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "IT3030E",
+   "courseName": "Kiến trúc máy tính",
+   "credits": 3,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "176269",
+     "classID": "176269",
+     "intervals": [
+      {
+       "absEnd": 705,
+       "absStart": 560,
+       "dayEnd": 705,
+       "dayStart": 560,
+       "dotw": 2,
+       "room": "D9-106",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "IT3101E",
+   "courseName": "Lập trình hướng đối tượng",
+   "credits": 2,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "171187",
+     "classID": "171187",
+     "intervals": [
+      {
+       "absEnd": 4925,
+       "absStart": 4825,
+       "dayEnd": 605,
+       "dayStart": 505,
+       "dotw": 5,
+       "room": "D9-505",
+       "weeks": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      },
+      {
+       "absEnd": 6465,
+       "absStart": 6375,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 6,
+       "room": "D9-505",
+       "weeks": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "171188",
+     "classID": "171188",
+     "intervals": [
+      {
+       "absEnd": 605,
+       "absStart": 405,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "D9-406",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "171272",
+     "classID": "171272",
+     "intervals": [
+      {
+       "absEnd": 3830,
+       "absStart": 3630,
+       "dayEnd": 950,
+       "dayStart": 750,
+       "dotw": 4,
+       "room": "D9-407",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "171273",
+     "classID": "171273",
+     "intervals": [
+      {
+       "absEnd": 2045,
+       "absStart": 1845,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "D9-506",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "171274",
+     "classID": "171274",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 850,
+       "dayEnd": 1050,
+       "dayStart": 850,
+       "dotw": 2,
+       "room": "D9-407",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "171275",
+     "classID": "171275",
+     "intervals": [
+      {
+       "absEnd": 2490,
+       "absStart": 2290,
+       "dayEnd": 1050,
+       "dayStart": 850,
+       "dotw": 3,
+       "room": "D9-402",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "172896",
+     "classID": "172896",
+     "intervals": [
+      {
+       "absEnd": 840,
+       "absStart": 750,
+       "dayEnd": 840,
+       "dayStart": 750,
+       "dotw": 2,
+       "room": "D9-406",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      },
+      {
+       "absEnd": 2280,
+       "absStart": 2190,
+       "dayEnd": 840,
+       "dayStart": 750,
+       "dotw": 3,
+       "room": "D9-405",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "172897",
+     "classID": "172897",
+     "intervals": [
+      {
+       "absEnd": 4925,
+       "absStart": 4725,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "D4-305",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "172898",
+     "classID": "172898",
+     "intervals": [
+      {
+       "absEnd": 5025,
+       "absStart": 4935,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 5,
+       "room": "D4-305",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      },
+      {
+       "absEnd": 6465,
+       "absStart": 6375,
+       "dayEnd": 705,
+       "dayStart": 615,
+       "dotw": 6,
+       "room": "D4-205",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "172899",
+     "classID": "172899",
+     "intervals": [
+      {
+       "absEnd": 6365,
+       "absStart": 6165,
+       "dayEnd": 605,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "D4-205",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "175796",
+     "classID": "175796",
+     "intervals": [
+      {
+       "absEnd": 1050,
+       "absStart": 850,
+       "dayEnd": 1050,
+       "dayStart": 850,
+       "dotw": 2,
+       "room": "C7-103",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "176274",
+     "classID": "176274",
+     "intervals": [
+      {
+       "absEnd": 6465,
+       "absStart": 6265,
+       "dayEnd": 705,
+       "dayStart": 505,
+       "dotw": 6,
+       "room": "D9-202",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "IT2030",
+   "courseName": "Technical Writing and Presentation",
+   "credits": 3,
+   "isRequired": true
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "767562",
+     "classID": "767562",
+     "intervals": [
+      {
+       "absEnd": 540,
+       "absStart": 480,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767563",
+     "classID": "767563",
+     "intervals": [
+      {
+       "absEnd": 540,
+       "absStart": 480,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767564",
+     "classID": "767564",
+     "intervals": [
+      {
+       "absEnd": 900,
+       "absStart": 840,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767565",
+     "classID": "767565",
+     "intervals": [
+      {
+       "absEnd": 900,
+       "absStart": 840,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767566",
+     "classID": "767566",
+     "intervals": [
+      {
+       "absEnd": 990,
+       "absStart": 930,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767567",
+     "classID": "767567",
+     "intervals": [
+      {
+       "absEnd": 990,
+       "absStart": 930,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767568",
+     "classID": "767568",
+     "intervals": [
+      {
+       "absEnd": 1905,
+       "absStart": 1845,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767569",
+     "classID": "767569",
+     "intervals": [
+      {
+       "absEnd": 1980,
+       "absStart": 1920,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767570",
+     "classID": "767570",
+     "intervals": [
+      {
+       "absEnd": 1980,
+       "absStart": 1920,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767571",
+     "classID": "767571",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767572",
+     "classID": "767572",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767573",
+     "classID": "767573",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767574",
+     "classID": "767574",
+     "intervals": [
+      {
+       "absEnd": 2430,
+       "absStart": 2370,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767575",
+     "classID": "767575",
+     "intervals": [
+      {
+       "absEnd": 2430,
+       "absStart": 2370,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767576",
+     "classID": "767576",
+     "intervals": [
+      {
+       "absEnd": 3345,
+       "absStart": 3285,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767577",
+     "classID": "767577",
+     "intervals": [
+      {
+       "absEnd": 3345,
+       "absStart": 3285,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767578",
+     "classID": "767578",
+     "intervals": [
+      {
+       "absEnd": 3420,
+       "absStart": 3360,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767579",
+     "classID": "767579",
+     "intervals": [
+      {
+       "absEnd": 3420,
+       "absStart": 3360,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767580",
+     "classID": "767580",
+     "intervals": [
+      {
+       "absEnd": 3780,
+       "absStart": 3720,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767581",
+     "classID": "767581",
+     "intervals": [
+      {
+       "absEnd": 3780,
+       "absStart": 3720,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767582",
+     "classID": "767582",
+     "intervals": [
+      {
+       "absEnd": 3870,
+       "absStart": 3810,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767583",
+     "classID": "767583",
+     "intervals": [
+      {
+       "absEnd": 4785,
+       "absStart": 4725,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767584",
+     "classID": "767584",
+     "intervals": [
+      {
+       "absEnd": 4785,
+       "absStart": 4725,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767585",
+     "classID": "767585",
+     "intervals": [
+      {
+       "absEnd": 4860,
+       "absStart": 4800,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767586",
+     "classID": "767586",
+     "intervals": [
+      {
+       "absEnd": 4860,
+       "absStart": 4800,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767587",
+     "classID": "767587",
+     "intervals": [
+      {
+       "absEnd": 5220,
+       "absStart": 5160,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767588",
+     "classID": "767588",
+     "intervals": [
+      {
+       "absEnd": 5220,
+       "absStart": 5160,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767589",
+     "classID": "767589",
+     "intervals": [
+      {
+       "absEnd": 5310,
+       "absStart": 5250,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767590",
+     "classID": "767590",
+     "intervals": [
+      {
+       "absEnd": 6225,
+       "absStart": 6165,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767591",
+     "classID": "767591",
+     "intervals": [
+      {
+       "absEnd": 6225,
+       "absStart": 6165,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767592",
+     "classID": "767592",
+     "intervals": [
+      {
+       "absEnd": 6300,
+       "absStart": 6240,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767593",
+     "classID": "767593",
+     "intervals": [
+      {
+       "absEnd": 6300,
+       "absStart": 6240,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767594",
+     "classID": "767594",
+     "intervals": [
+      {
+       "absEnd": 6660,
+       "absStart": 6600,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767595",
+     "classID": "767595",
+     "intervals": [
+      {
+       "absEnd": 6660,
+       "absStart": 6600,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767596",
+     "classID": "767596",
+     "intervals": [
+      {
+       "absEnd": 6750,
+       "absStart": 6690,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767597",
+     "classID": "767597",
+     "intervals": [
+      {
+       "absEnd": 6750,
+       "absStart": 6690,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "PE2401",
+   "courseName": "Bóng bàn 1",
+   "credits": 0,
+   "isRequired": false
+  },
+  {
+   "classesReg": [
+    {
+     "attachedClassID": "767601",
+     "classID": "767601",
+     "intervals": [
+      {
+       "absEnd": 465,
+       "absStart": 405,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767602",
+     "classID": "767602",
+     "intervals": [
+      {
+       "absEnd": 465,
+       "absStart": 405,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767603",
+     "classID": "767603",
+     "intervals": [
+      {
+       "absEnd": 465,
+       "absStart": 405,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767604",
+     "classID": "767604",
+     "intervals": [
+      {
+       "absEnd": 540,
+       "absStart": 480,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767605",
+     "classID": "767605",
+     "intervals": [
+      {
+       "absEnd": 540,
+       "absStart": 480,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767606",
+     "classID": "767606",
+     "intervals": [
+      {
+       "absEnd": 540,
+       "absStart": 480,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767607",
+     "classID": "767607",
+     "intervals": [
+      {
+       "absEnd": 900,
+       "absStart": 840,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767608",
+     "classID": "767608",
+     "intervals": [
+      {
+       "absEnd": 900,
+       "absStart": 840,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767609",
+     "classID": "767609",
+     "intervals": [
+      {
+       "absEnd": 990,
+       "absStart": 930,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767610",
+     "classID": "767610",
+     "intervals": [
+      {
+       "absEnd": 990,
+       "absStart": 930,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767611",
+     "classID": "767611",
+     "intervals": [
+      {
+       "absEnd": 990,
+       "absStart": 930,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 2,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767612",
+     "classID": "767612",
+     "intervals": [
+      {
+       "absEnd": 1905,
+       "absStart": 1845,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767613",
+     "classID": "767613",
+     "intervals": [
+      {
+       "absEnd": 1905,
+       "absStart": 1845,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767614",
+     "classID": "767614",
+     "intervals": [
+      {
+       "absEnd": 1980,
+       "absStart": 1920,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767615",
+     "classID": "767615",
+     "intervals": [
+      {
+       "absEnd": 1980,
+       "absStart": 1920,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767616",
+     "classID": "767616",
+     "intervals": [
+      {
+       "absEnd": 1980,
+       "absStart": 1920,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767617",
+     "classID": "767617",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767618",
+     "classID": "767618",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767619",
+     "classID": "767619",
+     "intervals": [
+      {
+       "absEnd": 2340,
+       "absStart": 2280,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767620",
+     "classID": "767620",
+     "intervals": [
+      {
+       "absEnd": 2430,
+       "absStart": 2370,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767621",
+     "classID": "767621",
+     "intervals": [
+      {
+       "absEnd": 2430,
+       "absStart": 2370,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767622",
+     "classID": "767622",
+     "intervals": [
+      {
+       "absEnd": 2430,
+       "absStart": 2370,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 3,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767623",
+     "classID": "767623",
+     "intervals": [
+      {
+       "absEnd": 3345,
+       "absStart": 3285,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767624",
+     "classID": "767624",
+     "intervals": [
+      {
+       "absEnd": 3345,
+       "absStart": 3285,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767625",
+     "classID": "767625",
+     "intervals": [
+      {
+       "absEnd": 3345,
+       "absStart": 3285,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767626",
+     "classID": "767626",
+     "intervals": [
+      {
+       "absEnd": 3420,
+       "absStart": 3360,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767627",
+     "classID": "767627",
+     "intervals": [
+      {
+       "absEnd": 3420,
+       "absStart": 3360,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767628",
+     "classID": "767628",
+     "intervals": [
+      {
+       "absEnd": 3420,
+       "absStart": 3360,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767629",
+     "classID": "767629",
+     "intervals": [
+      {
+       "absEnd": 3780,
+       "absStart": 3720,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767630",
+     "classID": "767630",
+     "intervals": [
+      {
+       "absEnd": 3780,
+       "absStart": 3720,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767631",
+     "classID": "767631",
+     "intervals": [
+      {
+       "absEnd": 3870,
+       "absStart": 3810,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767632",
+     "classID": "767632",
+     "intervals": [
+      {
+       "absEnd": 3870,
+       "absStart": 3810,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 4,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767633",
+     "classID": "767633",
+     "intervals": [
+      {
+       "absEnd": 4785,
+       "absStart": 4725,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767634",
+     "classID": "767634",
+     "intervals": [
+      {
+       "absEnd": 4785,
+       "absStart": 4725,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767635",
+     "classID": "767635",
+     "intervals": [
+      {
+       "absEnd": 4785,
+       "absStart": 4725,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767636",
+     "classID": "767636",
+     "intervals": [
+      {
+       "absEnd": 4860,
+       "absStart": 4800,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767637",
+     "classID": "767637",
+     "intervals": [
+      {
+       "absEnd": 4860,
+       "absStart": 4800,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767638",
+     "classID": "767638",
+     "intervals": [
+      {
+       "absEnd": 4860,
+       "absStart": 4800,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767639",
+     "classID": "767639",
+     "intervals": [
+      {
+       "absEnd": 5220,
+       "absStart": 5160,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767640",
+     "classID": "767640",
+     "intervals": [
+      {
+       "absEnd": 5220,
+       "absStart": 5160,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767641",
+     "classID": "767641",
+     "intervals": [
+      {
+       "absEnd": 5310,
+       "absStart": 5250,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767642",
+     "classID": "767642",
+     "intervals": [
+      {
+       "absEnd": 5310,
+       "absStart": 5250,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 5,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767643",
+     "classID": "767643",
+     "intervals": [
+      {
+       "absEnd": 6225,
+       "absStart": 6165,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767644",
+     "classID": "767644",
+     "intervals": [
+      {
+       "absEnd": 6225,
+       "absStart": 6165,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767645",
+     "classID": "767645",
+     "intervals": [
+      {
+       "absEnd": 6225,
+       "absStart": 6165,
+       "dayEnd": 465,
+       "dayStart": 405,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767646",
+     "classID": "767646",
+     "intervals": [
+      {
+       "absEnd": 6300,
+       "absStart": 6240,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767647",
+     "classID": "767647",
+     "intervals": [
+      {
+       "absEnd": 6300,
+       "absStart": 6240,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767648",
+     "classID": "767648",
+     "intervals": [
+      {
+       "absEnd": 6300,
+       "absStart": 6240,
+       "dayEnd": 540,
+       "dayStart": 480,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767649",
+     "classID": "767649",
+     "intervals": [
+      {
+       "absEnd": 6660,
+       "absStart": 6600,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767650",
+     "classID": "767650",
+     "intervals": [
+      {
+       "absEnd": 6660,
+       "absStart": 6600,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767651",
+     "classID": "767651",
+     "intervals": [
+      {
+       "absEnd": 6660,
+       "absStart": 6600,
+       "dayEnd": 900,
+       "dayStart": 840,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767652",
+     "classID": "767652",
+     "intervals": [
+      {
+       "absEnd": 6750,
+       "absStart": 6690,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    },
+    {
+     "attachedClassID": "767653",
+     "classID": "767653",
+     "intervals": [
+      {
+       "absEnd": 6750,
+       "absStart": 6690,
+       "dayEnd": 990,
+       "dayStart": 930,
+       "dotw": 6,
+       "room": "NTD",
+       "weeks": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "type": "LT+BT"
+    }
+   ],
+   "classesTN": [],
+   "courseID": "PE2501",
+   "courseName": "Cầu lông 1",
+   "credits": 0,
+   "isRequired": false
+  }
+ ],
+ "semester": "20261"
+}

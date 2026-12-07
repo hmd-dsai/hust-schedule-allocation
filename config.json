@@ -1,4 +1,4 @@
-{   
+{
     "paths": {
         "data": "input/data/hust-timetable-20261-official-2026_07_29.xlsx",
         "course": "input/course/20261.json",
@@ -17,9 +17,8 @@
         "gap_day_weight": 50
     },
     "solver": {
-        "solution_limit": 50,
         "export_top_n": 10,
-        "diversity_threshold": 1000
+        "diversity_ratio": 0.3
     },
     "visual": {
         "week_1_start": "2026-08-31"
