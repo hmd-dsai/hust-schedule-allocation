@@ -21,6 +21,18 @@ class TestResolveWeeks:
         # Excel cells with one week can arrive as a number, not a string
         assert parse_weeks(7) == (7,)
 
+    def test_float_cell(self):
+        assert parse_weeks(7.0) == (7,)
+
+    def test_trailing_comma(self):
+        assert parse_weeks("4,7,11,13,") == (4, 7, 11, 13)
+
+    def test_dot_separator(self):
+        assert parse_weeks("11.13") == (11, 13)
+
+    def test_spaces(self):
+        assert parse_weeks("8, 12, 16") == (8, 12, 16)
+
     def test_missing_is_empty(self):
         assert parse_weeks(math.nan) == ()
 

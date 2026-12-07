@@ -79,12 +79,21 @@ def parse_time(time_str, dotw, room, class_id=None) -> Interval | None:
 
 
 def parse_weeks(week_str, class_id=None) -> tuple[int, ...]:
-    """'2-9,11-18' -> (2, 3, ..., 9, 11, ..., 18). Empty on missing/malformed."""
+    """'2-9,11-18' -> (2, 3, ..., 9, 11, ..., 18). Empty on missing/malformed.
+
+    Tolerates typos seen in real exports: trailing commas ('4,7,11,')
+    and dots as separators ('11.13' = weeks 11 and 13).
+    """
     if pd.isna(week_str):
         return ()
+    if isinstance(week_str, (int, float)):  # a single week stored as a number (7.0)
+        return (int(week_str),)
     try:
         weeks = set()
-        for part in str(week_str).split(","):
+        for part in str(week_str).replace(".", ",").split(","):
+            part = part.strip()
+            if not part:
+                continue
             if "-" in part:
                 start, end = part.split("-")
                 weeks.update(range(int(start), int(end) + 1))
