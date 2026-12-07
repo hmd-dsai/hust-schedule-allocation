@@ -9,7 +9,7 @@ from ortools.sat.python import cp_model
 
 from . import scoring
 from .models import (
-    BT, LT, LT_BT, MINUTES_PER_WEEK, Constraints, Preferences, Schedule,
+    BT, LT, LT_BT, MINUTES_PER_WEEK, Conflict, Constraints, Preferences, Schedule,
     SelectedCourse, Section, SolverSettings, SolveResult,
 )
 
@@ -43,6 +43,10 @@ class ScheduleModel:
     class_vars: dict[str, cp_model.IntVar]   # creation order = output order
     groups: list[DecisionGroup]
     sections_by_id: dict[str, Section]
+    # Only in diagnostic models: assumption literal (proto index) -> the user
+    # choice it stands for, and -> its variable.
+    assumptions: dict[int, Conflict] = field(default_factory=dict)
+    assumption_vars: dict[int, cp_model.IntVar] = field(default_factory=dict)
 
     @property
     def max_distance(self) -> int:
@@ -68,7 +72,17 @@ def _decision_group(course_id: str, picks: list[Section], lt_by_id) -> DecisionG
     return DecisionGroup(course_id, DIVERSITY_WEIGHT_SCALE // len(patterns), patterns)
 
 
-def build_model(courses: list[SelectedCourse], constraints: Constraints) -> ScheduleModel:
+def build_model(
+    courses: list[SelectedCourse], constraints: Constraints, diagnose: bool = False,
+) -> ScheduleModel:
+    """Builds the CP-SAT model.
+
+    With diagnose=True, each user choice (a required course, a course's pins,
+    a blocked slot, each credit bound) is enforced only through its own
+    assumption literal instead of unconditionally, so an infeasible model can
+    report which choices clash (see explain_infeasibility). Pinned courses
+    then use all their sections, with the pin itself as the assumption.
+    """
     if constraints.min_credits > constraints.max_credits:
         raise InfeasibleInput(
             f"min_credits ({constraints.min_credits}) exceeds "
@@ -79,6 +93,20 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
     class_vars: dict[str, cp_model.IntVar] = {}
     sections_by_id: dict[str, Section] = {}
     all_intervals = []
+    assumptions: dict[int, Conflict] = {}
+    assumption_vars: dict[int, cp_model.IntVar] = {}
+
+    def assume(conflict: Conflict) -> cp_model.IntVar:
+        lit = model.NewBoolVar(f"assume_{len(assumptions)}")
+        assumptions[lit.Index()] = conflict
+        assumption_vars[lit.Index()] = lit
+        return lit
+
+    if diagnose:
+        # Pins become assumptions over the full section list.
+        pinned = {c.course.course_id: {s.class_id for s in c.sections}
+                  for c in courses if len(c.sections) < len(c.course.sections)}
+        courses = [SelectedCourse(c.course, c.required, c.course.sections) for c in courses]
 
     # 1. No two selected sections may overlap in any week.
     for crs in courses:
@@ -121,9 +149,14 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
                     f"'{s.type}' (expected LT, BT or LT+BT) - it is left unconstrained."
                 )
 
+        required_lit = assume(Conflict("required", cid)) if diagnose and crs.required else None
+
         primary = [class_vars[s.class_id] for s in ltbt + bt]
         if primary:
-            if crs.required:
+            if required_lit is not None:
+                model.AddAtMostOne(primary)
+                model.Add(sum(primary) == 1).OnlyEnforceIf(required_lit)
+            elif crs.required:
                 model.AddExactlyOne(primary)
             else:
                 model.AddAtMostOne(primary)
@@ -144,7 +177,10 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
 
         if crs.tn_sections:
             tn_vars = [class_vars[s.class_id] for s in crs.tn_sections]
-            if crs.required:
+            if required_lit is not None:
+                model.AddAtMostOne(tn_vars)
+                model.Add(sum(tn_vars) == 1).OnlyEnforceIf(required_lit)
+            elif crs.required:
                 model.AddExactlyOne(tn_vars)
             else:
                 model.AddAtMostOne(tn_vars)
@@ -160,10 +196,29 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
     for crs in courses:
         primary = [class_vars[s.class_id] for s in crs.reg_sections if s.type in (LT_BT, BT)]
         total_credits += sum(primary) * crs.course.credits
-    model.Add(total_credits >= constraints.min_credits)
-    model.Add(total_credits <= constraints.max_credits)
+    min_ct = model.Add(total_credits >= constraints.min_credits)
+    max_ct = model.Add(total_credits <= constraints.max_credits)
+    if diagnose:
+        min_ct.OnlyEnforceIf(assume(Conflict("min_credits")))
+        max_ct.OnlyEnforceIf(assume(Conflict("max_credits")))
+        for crs in courses:
+            keep = pinned.get(crs.course.course_id)
+            if keep is not None:
+                lit = assume(Conflict("pinned", crs.course.course_id))
+                for sec in crs.sections:
+                    if sec.class_id not in keep:
+                        model.Add(class_vars[sec.class_id] == 0).OnlyEnforceIf(lit)
 
-    return ScheduleModel(model, class_vars, groups, sections_by_id)
+    # 4. Blocked times: no section meeting during one may be picked.
+    for slot in constraints.blocked:
+        lit = assume(Conflict("blocked", slot=slot)) if diagnose else None
+        for cid, sec in sections_by_id.items():
+            if any(slot.overlaps(iv) for iv in sec.intervals):
+                ct = model.Add(class_vars[cid] == 0)
+                if lit is not None:
+                    ct.OnlyEnforceIf(lit)
+
+    return ScheduleModel(model, class_vars, groups, sections_by_id, assumptions, assumption_vars)
 
 
 def add_penalty_objective(sm: ScheduleModel, prefs: Preferences) -> cp_model.LinearExpr:
@@ -292,11 +347,51 @@ def generate_diverse(
     return result
 
 
+def _infeasible_with(sm: ScheduleModel, lits: list[int], max_time: float | None):
+    model = sm.model
+    model.ClearAssumptions()
+    model.AddAssumptions([sm.assumption_vars[i] for i in lits])
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1  # cores are only reported single-threaded
+    if max_time is not None:
+        solver.parameters.max_time_in_seconds = max_time
+    status = solver.Solve(model)
+    return status == cp_model.INFEASIBLE, solver
+
+
+def explain_infeasibility(
+    courses: list[SelectedCourse], constraints: Constraints, max_time: float | None = 10,
+) -> list[Conflict]:
+    """A minimal set of the user's choices that can't all hold at once: drop
+    any one of them and (as far as these choices go) a schedule exists.
+    Empty if the request is actually feasible or the check timed out."""
+    sm = build_model(courses, constraints, diagnose=True)
+    lits = list(sm.assumptions)
+    infeasible, solver = _infeasible_with(sm, lits, max_time)
+    if not infeasible:
+        return []
+    core = [lit for lit in solver.SufficientAssumptionsForInfeasibility() if lit in sm.assumptions]
+
+    # The reported core isn't necessarily minimal: try dropping each member.
+    i = 0
+    while i < len(core):
+        trial = core[:i] + core[i + 1:]
+        if trial and _infeasible_with(sm, trial, max_time)[0]:
+            core = trial
+        else:
+            i += 1
+    return [sm.assumptions[lit] for lit in core]
+
+
 def solve(
     courses: list[SelectedCourse],
     constraints: Constraints,
     prefs: Preferences,
     settings: SolverSettings,
 ) -> SolveResult:
-    """One-call entry point for the CLI and the web app."""
-    return generate_diverse(build_model(courses, constraints), prefs, settings)
+    """One-call entry point for the CLI and the web app. When nothing is
+    feasible, result.conflicts explains which choices clash."""
+    result = generate_diverse(build_model(courses, constraints), prefs, settings)
+    if not result.schedules:
+        result.conflicts = explain_infeasibility(courses, constraints, settings.max_time_per_round)
+    return result

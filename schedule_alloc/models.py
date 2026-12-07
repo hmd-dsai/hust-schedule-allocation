@@ -41,6 +41,7 @@ class Section:
     type: str | None
     attached_class_id: str | None
     intervals: tuple[Interval, ...]
+    note: str = ""          # 'Ghi_chú' - informational only, doesn't restrict registration
 
 
 @dataclass(frozen=True)
@@ -92,10 +93,22 @@ class SelectedCourse:
 
 
 @dataclass(frozen=True)
+class BlockedSlot:
+    """A weekly time the user can't attend (job, club...): no class may overlap it."""
+    dotw: int    # HUST day numbering: 2 = Monday ... 8 = Sunday
+    start: int   # minutes since midnight
+    end: int
+
+    def overlaps(self, iv: Interval) -> bool:
+        return iv.dotw == self.dotw and iv.day_start < self.end and self.start < iv.day_end
+
+
+@dataclass(frozen=True)
 class Constraints:
     """Hard rules: a schedule that breaks one is never returned."""
     min_credits: int = 14
     max_credits: int = 20
+    blocked: tuple[BlockedSlot, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -124,7 +137,17 @@ class Schedule:
     penalty: int
 
 
+@dataclass(frozen=True)
+class Conflict:
+    """One of the user's choices that, together with the others in the same
+    explanation, makes every schedule impossible."""
+    kind: str                     # 'required' | 'pinned' | 'blocked' | 'min_credits' | 'max_credits'
+    course_id: str | None = None  # for 'required' / 'pinned'
+    slot: BlockedSlot | None = None
+
+
 @dataclass
 class SolveResult:
     schedules: list[Schedule] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    conflicts: list[Conflict] = field(default_factory=list)  # set when no schedule exists

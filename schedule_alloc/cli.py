@@ -97,6 +97,21 @@ def _setup_logging(output_dir: str, verbose: bool) -> None:
     root.addHandler(file)
 
 
+def _describe(c, constraints: Constraints) -> str:
+    if c.kind == "required":
+        return f"required course {c.course_id}"
+    if c.kind == "pinned":
+        return f"pinned classes of {c.course_id}"
+    if c.kind == "blocked":
+        return (f"blocked time Thứ {c.slot.dotw} {render.mins_to_time(c.slot.start)}-"
+                f"{render.mins_to_time(c.slot.end)}")
+    if c.kind == "min_credits":
+        return f"min_credits = {constraints.min_credits}"
+    if c.kind == "max_credits":
+        return f"max_credits = {constraints.max_credits}"
+    return c.kind
+
+
 def main(argv=None) -> int:
     args = _parse_args(argv)
     cfg = load_config(args)
@@ -128,6 +143,10 @@ def main(argv=None) -> int:
         logger.warning(w)
     if not result.schedules:
         logger.error("No schedule satisfies all the constraints.")
+        if result.conflicts:
+            logger.error("These can't all hold at once - drop or relax at least one:")
+            for c in result.conflicts:
+                logger.error("  - " + _describe(c, constraints))
         return 1
 
     with open(os.path.join(out_dir, "schedules.md"), "w", encoding="utf-8") as f:
