@@ -8,6 +8,7 @@ a friend. The core logic is in schedule_alloc/; this file is only the UI.
 from __future__ import annotations
 
 import io
+import os
 from datetime import date, time
 
 import pandas as pd
@@ -33,9 +34,15 @@ st.set_page_config(page_title="Xếp lịch học HUST", page_icon="📅", layou
 
 # --- data --------------------------------------------------------------------
 
-@st.cache_resource(show_spinner="Đang đọc thời khóa biểu...")
-def load_published(semester: str) -> Timetable:
-    return timetable.load(catalog.get_semester(semester).timetable_path)
+@st.cache_resource(show_spinner="Đang đọc thời khóa biểu...", max_entries=10)
+def _load_path(path: str, mtime: float) -> Timetable:
+    return timetable.load(path)
+
+
+def load_published(info: catalog.SemesterInfo) -> Timetable:
+    # Keyed on the file's mtime too, so replacing the file during registration
+    # season is picked up without restarting the app.
+    return _load_path(info.timetable_path, os.path.getmtime(info.timetable_path))
 
 
 @st.cache_resource(show_spinner="Đang đọc file tải lên...", max_entries=5)
@@ -54,9 +61,7 @@ def to_minutes(t: time) -> int:
 # --- first run: seed widgets from the URL --------------------------------------
 
 semesters = catalog.list_semesters()
-if not semesters:
-    st.error("Chưa có kỳ học nào trong thư mục data/.")
-    st.stop()
+semester_by_code = {m.semester: m for m in semesters}
 
 if "seeded" not in st.session_state:
     url_state = decode(st.query_params.get("s", ""))
@@ -64,8 +69,8 @@ if "seeded" not in st.session_state:
         st.toast("Không đọc được liên kết, đã dùng cài đặt mặc định.")
     s = url_state or UIState()
     ss = st.session_state
-    ss.semester = s.semester if s.semester in [m.semester for m in semesters] + [UPLOAD] \
-        else semesters[0].semester
+    ss.semester = s.semester if s.semester in [*semester_by_code, UPLOAD] \
+        else (semesters[0].semester if semesters else UPLOAD)
     ss.courses = [c.course_id for c in s.courses]
     for c in s.courses:
         ss[f"req::{c.course_id}"] = c.required
@@ -91,17 +96,17 @@ ss = st.session_state
 
 with st.sidebar:
     st.header("Kỳ học")
-    labels = {m.semester: m.label for m in semesters}
     st.selectbox(
-        "Thời khóa biểu", [m.semester for m in semesters] + [UPLOAD], key="semester",
-        format_func=lambda k: "Tải file khác lên..." if k == UPLOAD else labels[k],
+        "Thời khóa biểu", [*semester_by_code, UPLOAD], key="semester",
+        format_func=lambda k: "Tải file khác lên..." if k == UPLOAD else semester_by_code[k].label,
     )
 
     tt: Timetable | None = None
     if ss.semester == UPLOAD:
         up = st.file_uploader("File TKB từ HUST (.xlsx / .csv)", type=["xlsx", "csv"])
         anchor = st.date_input(
-            "Ngày bắt đầu tuần 1", value=semesters[0].week_1_start, format="DD/MM/YYYY",
+            "Ngày bắt đầu tuần 1",
+            value=semesters[0].week_1_start if semesters else date.today(), format="DD/MM/YYYY",
             help="Thứ 2 của 'Tuần 1' trong Khung kế hoạch năm học (dùng để đổi số tuần sang ngày).",
         )
         if up is not None:
@@ -110,8 +115,11 @@ with st.sidebar:
             except ValueError as e:
                 st.error(f"Không đọc được file: {e}")
     else:
-        anchor = catalog.get_semester(ss.semester).week_1_start
-        tt = load_published(ss.semester)
+        info = semester_by_code[ss.semester]
+        anchor = info.week_1_start
+        tt = load_published(info)
+        if info.draft:
+            st.caption("⚠️ Bản nháp chỉ có trên máy này, có thể khác bản chính thức.")
 
     st.header("Tín chỉ")
     st.slider("Tổng tín chỉ", 0, 35, key="credits")
@@ -184,7 +192,12 @@ for cid in ss.courses:
     course = tt.courses[cid]
     ss.setdefault(f"req::{cid}", True)
     valid = {s.class_id for s in course.sections}
-    ss[f"pin::{cid}"] = [p for p in ss.get(f"pin::{cid}", []) if p in valid]
+    pins = ss.get(f"pin::{cid}", [])
+    gone = [p for p in pins if p not in valid]
+    if gone:
+        # e.g. a shared link from before the timetable was updated
+        st.warning(f"{cid}: lớp đã ghim {', '.join(gone)} không còn trong TKB này, đã bỏ ghim.")
+    ss[f"pin::{cid}"] = [p for p in pins if p in valid]
     n_pins = len(ss[f"pin::{cid}"])
     title = f"**{cid}** — {course.name} · {course.credits} TC" + (f" · 📌 {n_pins}" if n_pins else "")
     with st.expander(title):

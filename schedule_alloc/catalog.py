@@ -3,23 +3,37 @@
 Each folder holds the unmodified HUST export plus a meta.json:
 
     {
-        "semester": "20262",
+        "semester": "20261",
         "label": "20261 (chính thức, 29/07/2026)",   # optional
-        "timetable": "timetable.csv",                       # file in this folder
+        "timetable": "timetable.xlsx",                # file in this folder
         "week_1_start": "2026-08-31"   # Monday of week 1 in the timetable's
     }                                  # week numbering (academic-year weeks)
 
-To publish a new semester: add the folder, commit, push.
+To publish a new semester: add the folder, commit, push. To update it during
+registration season, replace the file (and the label's date), commit, push.
+
+Folders named *-draft are git-ignored: put unofficial timetables there to use
+them locally without ever publishing them. The folder name is free; the
+semester code comes from meta.json.
+
+The data folder defaults to data/ in the repo; SCHEDULE_ALLOC_DATA_DIR
+overrides it (the tests point it at tests/fixtures/).
 """
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+logger = logging.getLogger(__name__)
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_DATA_DIR = os.path.join(PROJECT_ROOT, "data")
+
+
+def data_dir() -> str:
+    return os.environ.get("SCHEDULE_ALLOC_DATA_DIR") or os.path.join(PROJECT_ROOT, "data")
 
 
 @dataclass(frozen=True)
@@ -28,6 +42,7 @@ class SemesterInfo:
     label: str
     timetable_path: str
     week_1_start: date
+    draft: bool = False  # from a *-draft folder (local only)
 
 
 def week_start(week: int, week_1_start: date) -> date:
@@ -53,23 +68,39 @@ def read_meta(folder: str) -> SemesterInfo:
         label=meta.get("label") or str(meta["semester"]),
         timetable_path=timetable_path,
         week_1_start=anchor,
+        draft=os.path.basename(os.path.normpath(folder)).endswith("-draft"),
     )
 
 
-def list_semesters(data_dir: str = DEFAULT_DATA_DIR) -> list[SemesterInfo]:
-    """Every published semester, newest first (HUST codes sort chronologically)."""
-    if not os.path.isdir(data_dir):
+def list_semesters(folder: str | None = None, strict: bool = False) -> list[SemesterInfo]:
+    """Every published semester, newest first (HUST codes sort chronologically).
+    A broken folder is skipped with a warning (strict=True raises instead), so
+    one bad meta.json can't take the whole app down."""
+    folder = folder or data_dir()
+    if not os.path.isdir(folder):
         return []
-    found = [
-        read_meta(os.path.join(data_dir, name))
-        for name in os.listdir(data_dir)
-        if os.path.isfile(os.path.join(data_dir, name, "meta.json"))
-    ]
-    return sorted(found, key=lambda s: s.semester, reverse=True)
+    found = []
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if not os.path.isfile(os.path.join(path, "meta.json")):
+            continue
+        try:
+            found.append(read_meta(path))
+        except (ValueError, OSError) as e:
+            if strict:
+                raise
+            logger.warning(f"Skipping {path}: {e}")
+    # One entry per semester: once the official file is published, it wins
+    # over a local draft of the same semester.
+    best: dict[str, SemesterInfo] = {}
+    for info in found:
+        if info.semester not in best or best[info.semester].draft and not info.draft:
+            best[info.semester] = info
+    return sorted(best.values(), key=lambda s: s.semester, reverse=True)
 
 
-def get_semester(semester: str, data_dir: str = DEFAULT_DATA_DIR) -> SemesterInfo:
-    for info in list_semesters(data_dir):
+def get_semester(semester: str, folder: str | None = None) -> SemesterInfo:
+    for info in list_semesters(folder):
         if info.semester == semester:
             return info
-    raise ValueError(f"Semester '{semester}' is not published in {data_dir}.")
+    raise ValueError(f"Semester '{semester}' is not published in {folder or data_dir()}.")

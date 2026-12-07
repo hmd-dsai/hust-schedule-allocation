@@ -1,6 +1,6 @@
-"""Solver checks against brute force on the published 20262 timetable.
+"""Solver checks against brute force on the official 20261 timetable.
 
-The sample request has a few thousand feasible schedules, small enough to
+The sample request (with labs) has ~18k feasible schedules, small enough to
 enumerate them all and score each with scoring.penalty().
 """
 import functools
@@ -12,13 +12,13 @@ from ortools.sat.python import cp_model
 from schedule_alloc import catalog, scoring, selection, solver, timetable
 from schedule_alloc.models import Constraints, CourseRequest, Preferences, SolverSettings
 
-REQUESTS = [CourseRequest("MI1131E"), CourseRequest("SSH1121"), CourseRequest("PH1120")]
+REQUESTS = [CourseRequest("SSH1121"), CourseRequest("PH1120E"), CourseRequest("IT2030")]
 CONSTRAINTS = Constraints(min_credits=1, max_credits=20)
 
 
 @functools.cache
 def _courses():
-    tt = timetable.load(catalog.get_semester("20262").timetable_path)
+    tt = timetable.load(catalog.get_semester("20261").timetable_path)
     courses, _ = selection.select(tt, REQUESTS)
     return courses
 
@@ -51,7 +51,7 @@ def _all_feasible():
 ], ids=["default", "gap-heavy", "late-heavy"])
 def test_first_schedule_is_the_true_optimum(prefs):
     sm, feasible = _all_feasible()
-    assert len(feasible) > 1000
+    assert len(feasible) > 10_000
     best = min(scoring.penalty(ids, sm.sections_by_id, prefs) for ids in feasible)
 
     result = solver.solve(_courses(), CONSTRAINTS, prefs, SolverSettings(target_count=1))
@@ -82,8 +82,9 @@ def test_schedules_are_diverse_and_sorted():
 
 def test_fixed_course_list_returns_one_schedule():
     # Every group has a single time pattern -> nothing can differ.
-    tt = timetable.load(catalog.get_semester("20262").timetable_path)
-    courses, _ = selection.select(tt, [CourseRequest("PH1121", pinned_class_ids=(
-        tt.courses["PH1121"].sections[0].class_id,))])
+    tt = timetable.load(catalog.get_semester("20261").timetable_path)
+    only = next(c for c in tt.courses.values()
+                if [s.type for s in c.sections] == ["LT+BT"] and c.sections[0].intervals)
+    courses, _ = selection.select(tt, [CourseRequest(only.course_id)])
     result = solver.solve(courses, Constraints(0, 20), Preferences(), SolverSettings())
     assert len(result.schedules) == 1

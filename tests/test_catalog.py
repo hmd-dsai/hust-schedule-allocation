@@ -7,10 +7,17 @@ from schedule_alloc import catalog
 from schedule_alloc.render import week_labels
 
 
-def test_published_20262_is_listed():
-    info = catalog.get_semester("20262")
+def test_fixture_semester_is_listed():
+    info = catalog.get_semester("20261")
     assert info.week_1_start == date(2026, 8, 31)
-    assert info.timetable_path.endswith("timetable.csv")
+    assert info.timetable_path.endswith("timetable.xlsx")
+
+
+def test_repo_data_folder_is_valid():
+    # Every folder that would be deployed must load (drafts are git-ignored,
+    # but checking them too is harmless).
+    import os
+    catalog.list_semesters(os.path.join(catalog.PROJECT_ROOT, "data"), strict=True)
 
 
 def test_week_dates_match_hust_calendar_2026_2027():
@@ -51,14 +58,15 @@ def test_anchor_must_be_monday(tmp_path):
     _write(tmp_path / "x", {"semester": "x", "timetable": "timetable.csv",
                             "week_1_start": "2026-09-01"})
     with pytest.raises(ValueError, match="not a Monday"):
-        catalog.list_semesters(str(tmp_path))
+        catalog.list_semesters(str(tmp_path), strict=True)
+    assert catalog.list_semesters(str(tmp_path)) == []  # lenient by default
 
 
 def test_missing_timetable_file(tmp_path):
     _write(tmp_path / "x", {"semester": "x", "timetable": "timetable.csv",
                             "week_1_start": "2026-08-31"}, with_file=False)
     with pytest.raises(FileNotFoundError):
-        catalog.list_semesters(str(tmp_path))
+        catalog.list_semesters(str(tmp_path), strict=True)
 
 
 def test_format_weeks():
@@ -75,3 +83,12 @@ def test_html_escapes_timetable_text():
     course = Course(evil, evil, "", 3, (sec,))
     out = to_html([Schedule((evil,), 0)], [SelectedCourse(course, True, (sec,))], evil)
     assert evil not in out
+
+
+def test_official_wins_over_draft(tmp_path):
+    meta = {"semester": "20262", "timetable": "timetable.csv", "week_1_start": "2026-08-31"}
+    _write(tmp_path / "20262-draft", {**meta, "label": "draft"})
+    assert catalog.list_semesters(str(tmp_path))[0].draft
+    _write(tmp_path / "20262", {**meta, "label": "official"})
+    (only,) = catalog.list_semesters(str(tmp_path))
+    assert only.label == "official" and not only.draft

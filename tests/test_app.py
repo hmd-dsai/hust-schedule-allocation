@@ -5,7 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")
-COURSES = ["MI1131E", "SSH1121", "PH1120"]
+COURSES = ["SSH1121", "PH1120E", "IT2030"]  # 8 credits, from the 20261 fixture
 
 
 def _app(token=None):
@@ -30,7 +30,7 @@ def picked():
 def test_loads_latest_semester():
     at = _app()
     assert not at.exception
-    assert at.selectbox(key="semester").value == "20262"
+    assert at.selectbox(key="semester").value == "20261"
 
 
 def test_solve_shows_schedules(picked):
@@ -48,14 +48,23 @@ def test_infeasible_explains_credit_minimum(picked):
 
 def test_state_survives_a_shared_link(picked):
     picked.slider(key="credits").set_value((5, 18)).run()
-    picked.toggle(key="req::PH1120").set_value(False).run()
+    picked.toggle(key="req::PH1120E").set_value(False).run()
     restored = _app(_token(picked))
     assert restored.multiselect(key="courses").value == COURSES
     assert restored.slider(key="credits").value == (5, 18)
-    assert restored.toggle(key="req::PH1120").value is False
+    assert restored.toggle(key="req::PH1120E").value is False
 
 
 def test_bad_link_falls_back_to_defaults():
     at = _app("garbage!!")
     assert not at.exception
     assert at.multiselect(key="courses").value == []
+
+
+def test_pin_missing_after_timetable_update_warns():
+    from schedule_alloc.webstate import CoursePick, UIState, encode
+    token = encode(UIState(semester="20261", courses=[CoursePick("SSH1121", pinned=["999999"])]))
+    at = _app(token)
+    assert not at.exception
+    assert any("999999" in w.value for w in at.warning)
+    assert at.multiselect(key="pin::SSH1121").value == []

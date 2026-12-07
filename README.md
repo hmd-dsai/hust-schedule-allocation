@@ -87,14 +87,18 @@ Put the file in `data/<semester>/` next to a `meta.json`:
 
 ```json
 {
-    "semester": "20262",
+    "semester": "20261",
     "label": "20261 (chính thức, 29/07/2026)",
-    "timetable": "timetable.csv",
+    "timetable": "timetable.xlsx",
     "week_1_start": "2026-08-31"
 }
 ```
 
-`week_1_start` is the Monday of **week 1 in the timetable's own week numbering**. HUST numbers weeks across the academic year (2026.1 starts at week 2, 2026.2 at week 22, after Tết in weeks 23–24), so it's the "Tuần 1" date from that year's *Khung kế hoạch năm học* and is the same for every semester of that year. Commit and push to publish; run it with `--semester 20262`.
+`week_1_start` is the Monday of **week 1 in the timetable's own week numbering**. HUST numbers weeks across the academic year (2026.1 starts at week 2, 2026.2 at week 22, after Tết in weeks 23–24), so it's the "Tuần 1" date from that year's *Khung kế hoạch năm học* and is the same for every semester of that year. Commit and push to publish; run it with `--semester 20261`.
+
+**Updates during registration season:** HUST re-issues the timetable several times. Replace the file in the semester's folder (update the date in `label`), commit and push. Shared links keep working; if a link pins a class that no longer exists, the app says so and drops that pin.
+
+**Unofficial / draft timetables:** put them in a folder ending in `-draft` (e.g. `data/20262-draft/`, same `meta.json` format). These folders are git-ignored, so they work locally (marked as a draft in the app) but are never published. Once the official file is published under the same semester code, it takes precedence over the draft.
 
 ### Using a file directly
 
