@@ -18,10 +18,10 @@ def penalty(class_ids, sections_by_id: dict[str, Section], prefs: Preferences) -
 
     score += len(active_days) * prefs.unique_day_weight
 
+    # Each empty weekday between two campus days costs gap_day_weight
+    # (Mon + Thu -> Tue, Wed empty -> 2 x weight).
     days = sorted(active_days)
     for a, b in zip(days, days[1:]):
-        gap = b - a
-        if gap > 1:
-            score += gap * prefs.gap_day_weight
+        score += (b - a - 1) * prefs.gap_day_weight
 
     return score

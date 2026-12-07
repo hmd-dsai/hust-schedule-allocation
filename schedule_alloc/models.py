@@ -106,7 +106,7 @@ class Preferences:
     late_afternoon_threshold: int = 950  # 15:50
     late_afternoon_weight: int = 50
     unique_day_weight: int = 300
-    gap_day_weight: int = 50
+    gap_day_weight: int = 50             # per empty weekday between campus days
 
 
 @dataclass(frozen=True)

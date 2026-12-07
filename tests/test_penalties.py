@@ -35,9 +35,14 @@ def test_consecutive_days_no_gap():
     assert _score([_iv(2, 600, 700)], [_iv(3, 600, 700)]) == 2 * 300
 
 
-def test_gap_penalty_scales_with_gap_size():
-    # Mon(2) and Thu(5): gap of 3 -> 3 * 50
-    assert _score([_iv(2, 600, 700)], [_iv(5, 600, 700)]) == 2 * 300 + 3 * 50
+def test_gap_penalty_counts_empty_days():
+    # Mon(2) and Thu(5): Tue + Wed empty -> 2 * 50
+    assert _score([_iv(2, 600, 700)], [_iv(5, 600, 700)]) == 2 * 300 + 2 * 50
+
+
+def test_one_empty_day():
+    # Mon, Wed, Fri: Tue and Thu empty -> 2 * 50
+    assert _score([_iv(2, 600, 700)], [_iv(4, 600, 700)], [_iv(6, 600, 700)]) == 3 * 300 + 2 * 50
 
 
 def test_same_day_counted_once():

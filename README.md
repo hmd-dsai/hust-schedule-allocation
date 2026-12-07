@@ -117,7 +117,7 @@ All runtime parameters live in `config.json` at the repo root:
 | `penalties.early_morning_threshold` / `early_morning_weight` | Minute-of-day cutoff (default `505` = 08:25) and penalty applied to classes starting earlier. |
 | `penalties.late_afternoon_threshold` / `late_afternoon_weight` | Minute-of-day cutoff (default `950` = 15:50) and penalty applied to classes ending later. |
 | `penalties.unique_day_weight` | Penalty per distinct weekday you must be on campus. |
-| `penalties.gap_day_weight` | Penalty per non-consecutive day gap in your weekly schedule. |
+| `penalties.gap_day_weight` | Penalty per empty weekday between two campus days (Mon + Thu = 2 empty days). |
 | `solver.solution_limit` | Max number of feasible schedules CP-SAT enumerates **per diversity-generation round** (not a total cap across the whole run — see below). |
 | `solver.export_top_n` | Target number of *diverse* schedules to generate. You may get fewer if the course list doesn't have enough real flexibility left to keep satisfying the diversity requirement — see below. |
 | `solver.diversity_threshold` | How different each new schedule must be from every schedule already found, before it's accepted. See [How Diverse Generation Works](#how-diverse-generation-works). |
