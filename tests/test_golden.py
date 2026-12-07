@@ -37,7 +37,7 @@ CONFIG = {
         "unique_day_weight": 300,
         "gap_day_weight": 50,
     },
-    "solver": {"solution_limit": 50, "export_top_n": 10, "diversity_threshold": 1000},
+    "solver": {"export_top_n": 10, "diversity_ratio": 0.3},
 }
 
 
@@ -101,9 +101,8 @@ def test_diverse_schedules_match_golden():
         Constraints(**CONFIG["constraints"]),
         Preferences(**CONFIG["penalties"]),
         SolverSettings(
-            solution_limit=CONFIG["solver"]["solution_limit"],
             target_count=CONFIG["solver"]["export_top_n"],
-            diversity_threshold=CONFIG["solver"]["diversity_threshold"],
+            diversity_ratio=CONFIG["solver"]["diversity_ratio"],
         ),
     )
     actual = [{"penalty_score": s.penalty, "classes": sorted(s.class_ids)} for s in result.schedules]

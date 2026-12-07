@@ -106,10 +106,12 @@ def main(argv=None) -> int:
     s = cfg.get("solver", {})
     constraints = Constraints(**cfg.get("constraints", {}))
     prefs = Preferences(**cfg.get("penalties", {}))
+    for old in ("solution_limit", "diversity_threshold"):
+        if old in s:
+            logger.warning(f"config solver.{old} is no longer used (see solver.diversity_ratio).")
     settings = SolverSettings(
-        solution_limit=s.get("solution_limit", 50),
         target_count=s.get("export_top_n", 10),
-        diversity_threshold=s.get("diversity_threshold", 1000),
+        diversity_ratio=s.get("diversity_ratio", 0.3),
     )
     start = cfg.get("visual", {}).get("week_1_start")
     week_1_start = date.fromisoformat(start) if start else None

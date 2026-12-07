@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 
 from ortools.sat.python import cp_model
 
@@ -14,8 +15,7 @@ from .models import (
 
 logger = logging.getLogger(__name__)
 
-# Integer scale for each course's inverse-flexibility (1/N) diversity weight.
-# Only its ratio to SolverSettings.diversity_threshold matters.
+# Integer scale for each decision group's inverse-flexibility (1/N) weight.
 DIVERSITY_WEIGHT_SCALE = 1000
 
 
@@ -23,12 +23,49 @@ class InfeasibleInput(ValueError):
     """The request can't be modelled at all (as opposed to having no solution)."""
 
 
+TimePattern = frozenset  # of (dotw, day_start, day_end)
+
+
+@dataclass
+class DecisionGroup:
+    """One independent choice within a course - its LT/BT pick, or its TN pick -
+    with the candidate sections bucketed by weekly time pattern. Sections that
+    meet at exactly the same weekly slots look identical on a timetable, so
+    for diversity purposes they are one option."""
+    course_id: str
+    weight: int                                   # DIVERSITY_WEIGHT_SCALE // len(patterns)
+    patterns: dict[TimePattern, list[str]] = field(default_factory=dict)  # -> class IDs
+
+
 @dataclass
 class ScheduleModel:
     model: cp_model.CpModel
     class_vars: dict[str, cp_model.IntVar]   # creation order = output order
-    class_weights: dict[str, int]            # diversity weight per decision var
+    groups: list[DecisionGroup]
     sections_by_id: dict[str, Section]
+
+    @property
+    def max_distance(self) -> int:
+        """Largest diversity distance two schedules could have, ignoring clashes:
+        every flexible group swaps pattern (one out + one in = 2 x weight)."""
+        return sum(2 * g.weight for g in self.groups if len(g.patterns) > 1)
+
+
+def _time_pattern(sec: Section, lt_by_id: dict[str, Section]) -> TimePattern:
+    """Weekly slots a pick occupies: the section itself plus, for a BT, its LT."""
+    intervals = list(sec.intervals)
+    if sec.type == BT and sec.attached_class_id in lt_by_id:
+        intervals += lt_by_id[sec.attached_class_id].intervals
+    return frozenset((iv.dotw, iv.day_start, iv.day_end) for iv in intervals)
+
+
+def _decision_group(course_id: str, picks: list[Section], lt_by_id) -> DecisionGroup | None:
+    if not picks:
+        return None
+    patterns: dict[TimePattern, list[str]] = {}
+    for sec in picks:
+        patterns.setdefault(_time_pattern(sec, lt_by_id), []).append(sec.class_id)
+    return DecisionGroup(course_id, DIVERSITY_WEIGHT_SCALE // len(patterns), patterns)
 
 
 def build_model(courses: list[SelectedCourse], constraints: Constraints) -> ScheduleModel:
@@ -68,7 +105,7 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
 
     # 2. Pick one LT+BT or BT per course (exactly one if required); an LT is
     #    selected exactly when one of its BTs is; at most/exactly one TN.
-    class_weights: dict[str, int] = {}
+    groups: list[DecisionGroup] = []
     for crs in courses:
         cid = crs.course.course_id
         reg = crs.reg_sections
@@ -112,12 +149,11 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
             else:
                 model.AddAtMostOne(tn_vars)
 
-        # Fewer options -> each swap counts for more toward diversity.
-        weighted = ltbt + bt + list(crs.tn_sections)
-        if weighted:
-            w = DIVERSITY_WEIGHT_SCALE // len(weighted)
-            for s in weighted:
-                class_weights[s.class_id] = w
+        lt_by_id = {s.class_id: s for s in lt}
+        for picks in (ltbt + bt, list(crs.tn_sections)):
+            group = _decision_group(cid, picks, lt_by_id)
+            if group:
+                groups.append(group)
 
     # 3. Credit bounds.
     total_credits = 0
@@ -127,75 +163,132 @@ def build_model(courses: list[SelectedCourse], constraints: Constraints) -> Sche
     model.Add(total_credits >= constraints.min_credits)
     model.Add(total_credits <= constraints.max_credits)
 
-    return ScheduleModel(model, class_vars, class_weights, sections_by_id)
+    return ScheduleModel(model, class_vars, groups, sections_by_id)
 
 
-class _Collector(cp_model.CpSolverSolutionCallback):
-    def __init__(self, class_vars, limit):
-        super().__init__()
-        self._class_vars = class_vars
-        self._limit = limit
-        self.solutions: list[tuple[str, ...]] = []
-        self.limit_hit = False
+def add_penalty_objective(sm: ScheduleModel, prefs: Preferences) -> cp_model.LinearExpr:
+    """Encodes scoring.penalty() as a linear objective and minimizes it, so each
+    round returns the best schedule rather than the best of an arbitrary sample.
 
-    def on_solution_callback(self):
-        self.solutions.append(tuple(cid for cid, v in self._class_vars.items() if self.Value(v)))
-        if len(self.solutions) >= self._limit:
-            self.limit_hit = True
-            self.StopSearch()
+    - early/late: a fixed cost per selected section (sum over its meetings)
+    - days:       day_d <=> some selected section meets on weekday d
+    - gaps:       empty weekdays between first and last campus day
+                  = last - first + 1 - (number of campus days), 0 if none
+    """
+    m = sm.model
+    terms = []
+    sections_on_day: dict[int, list[cp_model.IntVar]] = {}
+
+    for cid, var in sm.class_vars.items():
+        cost = 0
+        for iv in sm.sections_by_id[cid].intervals:
+            if iv.day_start < prefs.early_morning_threshold:
+                cost += prefs.early_morning_weight
+            if iv.day_end > prefs.late_afternoon_threshold:
+                cost += prefs.late_afternoon_weight
+            sections_on_day.setdefault(iv.dotw, []).append(var)
+        if cost:
+            terms.append(cost * var)
+
+    days = sorted(sections_on_day)
+    day_vars = {}
+    for d in days:
+        day = m.NewBoolVar(f"day_{d}")
+        m.AddMaxEquality(day, sections_on_day[d])  # exact OR, so gaps can't be gamed
+        day_vars[d] = day
+    terms.append(prefs.unique_day_weight * sum(day_vars.values()))
+
+    if days and prefs.gap_day_weight:
+        lo, hi = days[0], days[-1]
+        first = m.NewIntVar(lo, hi, "first_day")
+        last = m.NewIntVar(lo, hi, "last_day")
+        any_day = m.NewBoolVar("any_day")
+        m.AddMaxEquality(any_day, list(day_vars.values()))
+        m.Add(last >= first)
+        for d, day in day_vars.items():
+            m.Add(first <= d).OnlyEnforceIf(day)
+            m.Add(last >= d).OnlyEnforceIf(day)
+        # Minimisation pulls first/last tight onto the real first/last day.
+        terms.append(prefs.gap_day_weight * (last - first + any_day - sum(day_vars.values())))
+
+    objective = sum(terms)
+    m.Minimize(objective)
+    return objective
 
 
-def _enumerate(sm: ScheduleModel, limit: int, max_time: float | None) -> list[tuple[str, ...]]:
+def _solve_best(sm: ScheduleModel, settings: SolverSettings) -> tuple[tuple[str, ...], bool] | None:
+    """Best schedule under the current constraints: (class IDs, proven optimal),
+    or None if no schedule is left."""
     solver = cp_model.CpSolver()
-    solver.parameters.enumerate_all_solutions = True
-    if max_time is not None:
-        solver.parameters.max_time_in_seconds = max_time
-    collector = _Collector(sm.class_vars, limit)
-    status = solver.Solve(sm.model, collector)
-    logger.debug(
-        f"Solver status {solver.StatusName(status)}: {len(collector.solutions)} solution(s)"
-        + (" (limit reached)" if collector.limit_hit else "")
-    )
-    return collector.solutions
+    # Single worker keeps results reproducible; these models solve in well
+    # under a second.
+    solver.parameters.num_workers = 1
+    solver.parameters.random_seed = 0
+    if settings.max_time_per_round is not None:
+        solver.parameters.max_time_in_seconds = settings.max_time_per_round
+    status = solver.Solve(sm.model)
+    logger.debug(f"Solver status {solver.StatusName(status)} in {solver.WallTime():.2f}s")
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return None
+    ids = tuple(cid for cid, v in sm.class_vars.items() if solver.Value(v))
+    return ids, status == cp_model.OPTIMAL
+
+
+def diversity_threshold(sm: ScheduleModel, ratio: float) -> int:
+    """Distance every new schedule must keep from each one already kept. At
+    least 1, so a schedule with the same time slots as a kept one (differing
+    only in class ID or room) never counts as new."""
+    return max(1, math.ceil(ratio * sm.max_distance))
+
+
+def _distance_terms(sm: ScheduleModel, kept: Schedule):
+    """Linear expression for the weighted distance from `kept`: a group whose
+    pattern changes contributes 2 x weight (old pattern off, new one on)."""
+    chosen = set(kept.class_ids)
+    terms, const = [], 0
+    for g in sm.groups:
+        for ids in g.patterns.values():
+            indicator = sum(sm.class_vars[cid] for cid in ids)  # 0/1: at most one pick per group
+            if chosen.intersection(ids):
+                terms.append(-g.weight * indicator)
+                const += g.weight
+            else:
+                terms.append(g.weight * indicator)
+    return sum(terms) + const
 
 
 def generate_diverse(
     sm: ScheduleModel, prefs: Preferences, settings: SolverSettings,
 ) -> SolveResult:
-    """Repeatedly: enumerate up to `solution_limit` schedules, keep the best one,
-    then require every later schedule to differ from it by at least
-    `diversity_threshold` weighted points. Mutates sm.model (adds those
-    constraints) - build a fresh model per run.
+    """Repeatedly: find the lowest-penalty schedule, keep it, then require every
+    later schedule to differ from it by at least the diversity threshold (see
+    diversity_threshold). Mutates sm.model - build a fresh model per run.
     """
     result = SolveResult()
+    add_penalty_objective(sm, prefs)
+    threshold = diversity_threshold(sm, settings.diversity_ratio)
+    logger.debug(f"Diversity threshold {threshold} of max distance {sm.max_distance}.")
 
     for iteration in range(settings.target_count):
-        solutions = _enumerate(sm, settings.solution_limit, settings.max_time_per_round)
-        if not solutions:
+        found = _solve_best(sm, settings)
+        if found is None:
             if result.schedules:
                 result.warnings.append(
                     f"Found {len(result.schedules)} of {settings.target_count} schedules: "
                     "no other schedule is different enough from the ones already found."
                 )
             break
+        ids, optimal = found
+        if not optimal:
+            result.warnings.append(
+                f"Schedule {iteration + 1} hit the time limit; it may not be the best possible."
+            )
+        kept = Schedule(ids, scoring.penalty(ids, sm.sections_by_id, prefs))
+        result.schedules.append(kept)
+        sm.model.Add(_distance_terms(sm, kept) >= threshold)
+        logger.info(f"Kept schedule {iteration + 1}/{settings.target_count} (penalty {kept.penalty}).")
 
-        scored = [Schedule(ids, scoring.penalty(ids, sm.sections_by_id, prefs)) for ids in solutions]
-        scored.sort(key=lambda s: s.penalty)  # stable: ties keep solver order
-        winner = scored[0]
-        result.schedules.append(winner)
-
-        # sum_{i not in S} W_i*V_i - sum_{i in S} W_i*V_i >= D - sum_{i in S} W_i
-        w = sm.class_weights
-        selected = set(winner.class_ids) & w.keys()
-        not_in_s = [w[cid] * sm.class_vars[cid] for cid in w if cid not in selected]
-        in_s = [w[cid] * sm.class_vars[cid] for cid in selected]
-        sm.model.Add(
-            sum(not_in_s) - sum(in_s)
-            >= settings.diversity_threshold - sum(w[cid] for cid in selected)
-        )
-        logger.info(f"Kept schedule {iteration + 1}/{settings.target_count} (penalty {winner.penalty}).")
-
-    result.schedules.sort(key=lambda s: s.penalty)
+    result.schedules.sort(key=lambda s: s.penalty)  # stable
     return result
 
 

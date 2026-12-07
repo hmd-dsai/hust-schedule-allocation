@@ -137,25 +137,23 @@ All runtime parameters live in `config.json` at the repo root:
 | `penalties.late_afternoon_threshold` / `late_afternoon_weight` | Minute-of-day cutoff (default `950` = 15:50) and penalty applied to classes ending later. |
 | `penalties.unique_day_weight` | Penalty per distinct weekday you must be on campus. |
 | `penalties.gap_day_weight` | Penalty per empty weekday between two campus days (Mon + Thu = 2 empty days). |
-| `solver.solution_limit` | Max number of feasible schedules CP-SAT enumerates **per diversity-generation round** (not a total cap across the whole run — see below). |
-| `solver.export_top_n` | Target number of *diverse* schedules to generate. You may get fewer if the course list doesn't have enough real flexibility left to keep satisfying the diversity requirement — see below. |
-| `solver.diversity_threshold` | How different each new schedule must be from every schedule already found, before it's accepted. See [How Diverse Generation Works](#how-diverse-generation-works). |
+| `solver.export_top_n` | Target number of *diverse* schedules. You may get fewer if the course list doesn't have enough real flexibility — see below. |
+| `solver.diversity_ratio` | How different each new schedule must be from every one already found, as a fraction (0–1] of the largest possible difference for your course list. Default `0.3`. See [How Diverse Generation Works](#how-diverse-generation-works). |
 | `visual.week_1_start` | Calendar date (`YYYY-MM-DD`) of Week 1, used to label real dates in the HTML timetable. |
 
 ### How Diverse Generation Works
 
-Rather than solving once and taking the top `export_top_n` best-scoring schedules (which tends to return N near-identical schedules that just swap one interchangeable class), the allocator generates them one at a time:
+The penalty score is built into the CP-SAT model as the objective, so the solver finds the **lowest-penalty** schedule directly (not the best of a sample). Schedules are then generated one at a time:
 
-1. Solve for up to `solution_limit` feasible schedules, and keep only the single best-scoring one (by penalty).
-2. Before solving again, tell the solver: *"every future schedule must differ from this one by at least `diversity_threshold` points."*
-3. Repeat until `export_top_n` schedules have been kept, or the accumulated diversity requirements make it impossible to find another one that's different enough — whichever comes first. (If you ask for 10 and your course list only has enough real flexibility for 6 genuinely distinct options, you'll get 6, not 10 padded-out near-duplicates.)
+1. Find the lowest-penalty schedule and keep it.
+2. Require every later schedule to differ from it by at least the diversity threshold.
+3. Repeat until `export_top_n` schedules are kept, or no schedule different enough is left — you get fewer rather than near-duplicates.
 
-**What counts as "different"?** Every class is worth `1000 / N` points, where `N` is how many real alternatives its course has (only counting the actual decision points — a lecture+lab combo, or a standalone practicum session; not the internal lecture/lab split, since picking a lab section already implies its lecture). Two schedules' "distance" is the sum of the points for every class that's in one but not the other. A course with only 2 options is worth up to 500 points per class — swapping it alone can satisfy the whole default threshold of `1000`. A wide-open elective with 30 sections is worth only ~33 points per class — nowhere near enough on its own, so the solver can't fake diversity by only ever wiggling something you don't care about; it has to actually change a course that matters.
+**What counts as "different"?** Only what changes how your week looks. Each course has one or two independent choices (its lecture/exercise pick, and its lab pick if it has one). Within a choice, sections meeting at exactly the same weekly times count as one *option* — swapping to another section at the same times (different room or class code) is not a difference.
 
-**Tuning it:**
-* **Lower `diversity_threshold`** → schedules can be more similar to each other, but you're more likely to actually get all `export_top_n` of them.
-* **Raise `diversity_threshold`** → schedules are guaranteed to differ more substantially, at the cost of possibly getting fewer than `export_top_n` back.
-* The default `1000` guarantees *at least* one meaningfully different class per pair of schedules, but — as above — for a very rigid course (2–3 options) that alone can be enough to satisfy the threshold once. If you're seeing two schedules that feel too similar, try raising the threshold a bit (e.g. `1200`–`1500`).
+Each choice is worth `1000 / N` points, where `N` is its number of distinct time options, so a course with 2 options matters more than one with 30. Two schedules' distance is twice the points of every choice whose time option differs. The threshold is `diversity_ratio` × the largest distance possible for your course list (at least 1), so it adapts to any course list.
+
+**Tuning it:** lower `diversity_ratio` → more schedules, more similar to each other; higher → fewer, more distinct schedules.
 
 Any of these can be overridden per-run without editing the file, via CLI flags:
 

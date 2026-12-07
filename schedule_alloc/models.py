@@ -111,9 +111,10 @@ class Preferences:
 
 @dataclass(frozen=True)
 class SolverSettings:
-    solution_limit: int = 50        # schedules enumerated per diversity round
     target_count: int = 10          # diverse schedules wanted
-    diversity_threshold: int = 1000
+    # Fraction (0-1] of the largest possible difference between two schedules
+    # that each new schedule must differ from every kept one by.
+    diversity_ratio: float = 0.3
     max_time_per_round: float | None = None  # seconds; None = no cap
 
 
