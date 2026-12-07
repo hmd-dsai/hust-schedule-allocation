@@ -45,8 +45,11 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 │   │   └── <semester>.json     <-- Your course requests (ignored in git)
 │   └── data/
 │       └── <raw timetable>.csv | .xlsx   <-- Unmodified university export (ignored in git)
+├── data/
+│   └── <semester>/             <-- Published timetables: unmodified HUST export + meta.json
 ├── output/                      <-- schedules.md, schedules.html, solver.log (ignored in git)
 ├── schedule_alloc/              <-- Core package (no file I/O except cli.py)
+│   ├── catalog.py              <-- Published semesters in data/, week-number -> date anchor
 │   ├── models.py               <-- Dataclasses: Course, Section, Interval, Preferences, ...
 │   ├── timetable.py            <-- Reads the raw export, auto-detects the header row
 │   ├── selection.py            <-- Course requests -> sections the solver may pick; request JSON
@@ -73,11 +76,26 @@ pip install -r requirements.txt
 
 ## Data Preparation
 
-The raw timetable no longer needs to be manually cleaned. `schedule_alloc/timetable.py` auto-detects the real header row by scanning for the `Mã_lớp` or `Mã_HP` column, so any metadata/title rows above it (e.g. "THỜI KHÓA BIỂU KỲ...") are safely ignored.
+Timetables are used **unmodified**: the real header row is found by scanning for the `Mã_lớp` or `Mã_HP` column, so title/metadata rows above it are ignored. Both `.xlsx` and `.csv` work.
 
-1. Download the official HUST timetable, in either `.xlsx` or `.csv` format.
-2. Place the file, **unmodified**, into the `input/data/` directory.
-3. Point `config.json` (or the `--data` CLI flag) at its filename.
+### Publishing a semester
+
+Put the file in `data/<semester>/` next to a `meta.json`:
+
+```json
+{
+    "semester": "20262",
+    "label": "20261 (chính thức, 29/07/2026)",
+    "timetable": "timetable.csv",
+    "week_1_start": "2026-08-31"
+}
+```
+
+`week_1_start` is the Monday of **week 1 in the timetable's own week numbering**. HUST numbers weeks across the academic year (2026.1 starts at week 2, 2026.2 at week 22, after Tết in weeks 23–24), so it's the "Tuần 1" date from that year's *Khung kế hoạch năm học* and is the same for every semester of that year. Commit and push to publish; run it with `--semester 20262`.
+
+### Using a file directly
+
+Put any export in `input/data/` (git-ignored) and point `paths.data` in `config.json`, or `--data`, at it. Set `visual.week_1_start` (or `--start_date`) for correct dates.
 
 ---
 
@@ -110,7 +128,8 @@ All runtime parameters live in `config.json` at the repo root:
 
 | Key | Description |
 | --- | --- |
-| `paths.data` | Path to the raw timetable (`.csv` or `.xlsx`). |
+| `semester` | Optional. Use a published `data/<semester>/` timetable and its week dates instead of `paths.data` / `visual.week_1_start`. |
+| `paths.data` | Path to the raw timetable (`.csv` or `.xlsx`). Not needed when `semester` is set. |
 | `paths.course` | Path to the course-request JSON. |
 | `paths.output_dir` | Directory for generated Markdown/HTML files. |
 | `constraints.min_credits` / `max_credits` | Inclusive credit-load bounds enforced by the solver. |
@@ -148,6 +167,7 @@ python -m schedule_alloc --data input/data/raw.xlsx --course input/course/20261.
 | --- | --- |
 | `--config` | Path to an alternate config file (default: `config.json` in the repo root). |
 | `-v` / `--verbose` | Show DEBUG-level detail on the console (the log file always captures DEBUG regardless of this flag). |
+| `--semester` | `semester` |
 | `--data` | `paths.data` |
 | `--course` | `paths.course` |
 | `--min_credits` / `--max_credits` | `constraints.min_credits` / `max_credits` |
@@ -160,7 +180,8 @@ python -m schedule_alloc --data input/data/raw.xlsx --course input/course/20261.
 With your virtual environment active, from the repo root:
 
 ```bash
-python -m schedule_alloc
+python -m schedule_alloc                                          # paths from config.json
+python -m schedule_alloc --semester 20262 --course input/course/20262.json
 ```
 
 Relative paths inside `config.json` resolve against `config.json`'s own folder; paths passed as CLI flags (`--data`, `--course`) resolve against the current directory.

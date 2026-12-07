@@ -1,0 +1,61 @@
+import json
+from datetime import date
+
+import pytest
+
+from schedule_alloc import catalog
+from schedule_alloc.render import week_labels
+
+
+def test_published_20262_is_listed():
+    info = catalog.get_semester("20262")
+    assert info.week_1_start == date(2026, 8, 31)
+    assert info.timetable_path.endswith("timetable.csv")
+
+
+def test_week_dates_match_hust_calendar_2026_2027():
+    # From the 2026-2027 academic calendar (KHUNG KẾ HOẠCH NĂM HỌC):
+    # week 22 = first week of 2026.2, weeks 23-24 = Tết, week 25 resumes.
+    anchor = date(2026, 8, 31)
+    assert catalog.week_start(2, anchor) == date(2026, 9, 7)      # first week of 2026.1
+    assert catalog.week_start(22, anchor) == date(2027, 1, 25)
+    assert catalog.week_start(25, anchor) == date(2027, 2, 15)
+    assert catalog.week_start(41, anchor) == date(2027, 6, 7)
+
+
+def test_week_labels_cover_actual_range():
+    labels = week_labels(22, 41, date(2026, 8, 31))
+    assert labels[22] == "Tuần 22 (25/01 - 31/01)"
+    assert set(labels) == set(range(22, 42))
+
+
+def test_week_labels_without_anchor():
+    assert week_labels(3, 4, None) == {3: "Tuần 3", 4: "Tuần 4"}
+
+
+def _write(folder, meta, with_file=True):
+    folder.mkdir()
+    (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    if with_file:
+        (folder / "timetable.csv").write_text("", encoding="utf-8")
+
+
+def test_newest_semester_first(tmp_path):
+    for sem in ("20252", "20261"):
+        _write(tmp_path / sem, {"semester": sem, "timetable": "timetable.csv",
+                                "week_1_start": "2026-08-31"})
+    assert [s.semester for s in catalog.list_semesters(str(tmp_path))] == ["20261", "20252"]
+
+
+def test_anchor_must_be_monday(tmp_path):
+    _write(tmp_path / "x", {"semester": "x", "timetable": "timetable.csv",
+                            "week_1_start": "2026-09-01"})
+    with pytest.raises(ValueError, match="not a Monday"):
+        catalog.list_semesters(str(tmp_path))
+
+
+def test_missing_timetable_file(tmp_path):
+    _write(tmp_path / "x", {"semester": "x", "timetable": "timetable.csv",
+                            "week_1_start": "2026-08-31"}, with_file=False)
+    with pytest.raises(FileNotFoundError):
+        catalog.list_semesters(str(tmp_path))

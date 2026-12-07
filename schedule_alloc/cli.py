@@ -1,6 +1,6 @@
 """Thin command-line wrapper over the core, for local testing and debugging.
 
-    python -m schedule_alloc [--config config.json] [--data ...] [--course ...]
+    python -m schedule_alloc [--config config.json] [--semester 20262 | --data ...] [--course ...]
 
 Writes schedules.md, schedules.html and solver.log into paths.output_dir.
 """
@@ -13,7 +13,7 @@ import os
 import sys
 from datetime import date
 
-from . import render, selection, solver, timetable
+from . import catalog, render, selection, solver, timetable
 from .models import Constraints, Preferences, SolverSettings
 
 logger = logging.getLogger("schedule_alloc")
@@ -29,6 +29,8 @@ def _parse_args(argv):
     p = argparse.ArgumentParser(prog="python -m schedule_alloc", description="HUST Schedule Allocator")
     p.add_argument("--config", default=os.path.join(PROJECT_ROOT, "config.json"),
                    help="Config file (default: config.json in the repo root)")
+    p.add_argument("--semester", help="Use a published timetable from data/<semester>/ "
+                   "(sets the timetable and week dates; overrides config 'semester')")
     p.add_argument("--data", help="Override paths.data (timetable .xlsx/.csv)")
     p.add_argument("--course", help="Override paths.course (course request JSON)")
     p.add_argument("--min_credits", type=int)
@@ -49,12 +51,21 @@ def load_config(args) -> dict:
         except json.JSONDecodeError as e:
             raise ValueError(f"Config file '{args.config}' is not valid JSON: {e}") from e
 
-    for key in ("data", "course", "output_dir"):
+    if args.semester:
+        cfg["semester"] = args.semester
+    required = ("course", "output_dir") if cfg.get("semester") else ("data", "course", "output_dir")
+    for key in required:
         if key not in cfg.get("paths", {}):
             raise ValueError(f"Config file '{args.config}' is missing 'paths.{key}'.")
 
     base = os.path.dirname(os.path.abspath(args.config))
     paths = {k: _anchor(v, base) for k, v in cfg["paths"].items()}
+    if cfg.get("semester"):
+        # A published semester supplies the timetable and the week-date anchor;
+        # explicit --data / --start_date still win.
+        info = catalog.get_semester(str(cfg["semester"]))
+        paths["data"] = info.timetable_path
+        cfg.setdefault("visual", {})["week_1_start"] = info.week_1_start.isoformat()
     if args.data:
         paths["data"] = args.data
     if args.course:

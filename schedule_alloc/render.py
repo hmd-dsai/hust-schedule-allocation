@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from .catalog import week_start
 from .models import Interval, Schedule, SelectedCourse
 
 DAY_NAMES = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ Nhật"}
@@ -76,7 +77,7 @@ def week_labels(min_week: int, max_week: int, week_1_start: date | None) -> dict
         if week_1_start is None:
             labels[w] = f"Tuần {w}"
         else:
-            start = week_1_start + timedelta(weeks=w - 1)
+            start = week_start(w, week_1_start)
             end = start + timedelta(days=6)
             labels[w] = f"Tuần {w} ({start:%d/%m} - {end:%d/%m})"
     return labels
