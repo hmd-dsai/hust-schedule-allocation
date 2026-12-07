@@ -17,6 +17,30 @@ def mins_to_time(mins: int) -> str:
     return f"{mins // 60:02d}:{mins % 60:02d}"
 
 
+def format_weeks(weeks) -> str:
+    """(22, 25, 26, 27, 30) -> '22,25-27,30'."""
+    weeks = sorted(set(weeks))
+    parts, i = [], 0
+    while i < len(weeks):
+        j = i
+        while j + 1 < len(weeks) and weeks[j + 1] == weeks[j] + 1:
+            j += 1
+        parts.append(str(weeks[i]) if i == j else f"{weeks[i]}-{weeks[j]}")
+        i = j + 1
+    return ",".join(parts)
+
+
+def describe_meetings(intervals) -> str:
+    """'T3 08:25-10:05 C7-223; T5 ...' (one entry per weekly meeting)."""
+    seen, out = set(), []
+    for iv in sorted(intervals, key=lambda iv: (iv.dotw, iv.day_start)):
+        key = (iv.dotw, iv.day_start, iv.day_end, iv.room)
+        if key not in seen:
+            seen.add(key)
+            out.append(f"T{iv.dotw} {mins_to_time(iv.day_start)}-{mins_to_time(iv.day_end)} {iv.room}")
+    return "; ".join(out)
+
+
 @dataclass(frozen=True)
 class _Row:
     course_id: str
@@ -126,8 +150,10 @@ def to_html(
     courses: list[SelectedCourse],
     semester: str = "?",
     week_1_start: date | None = None,
+    first_number: int = 1,
 ) -> str:
-    """Self-contained weekly grid, one block per schedule, with Prev/Next week buttons."""
+    """Self-contained weekly grid, one block per schedule, with Prev/Next week buttons.
+    Schedules are titled 'Lựa chọn <first_number>', 'Lựa chọn <first_number + 1>', ..."""
     lookup = _lookup(courses)
     color_of = {c.course.course_id: COLORS[i % len(COLORS)] for i, c in enumerate(courses)}
 
@@ -152,7 +178,7 @@ def to_html(
 
     for i, sched in enumerate(schedules):
         out.append('<div class="schedule-wrapper">')
-        out.append(f"<h2>Lựa chọn {i + 1} (Penalty: {sched.penalty})</h2>")
+        out.append(f"<h2>Lựa chọn {first_number + i} (Penalty: {sched.penalty})</h2>")
         out.append('<div class="grid"><div class="header-cell">Giờ</div>')
         out.extend(f'<div class="header-cell">{DAY_NAMES[d]}</div>' for d in range(2, 9))
 
@@ -176,7 +202,7 @@ def to_html(
                         f"<strong>{html.escape(info.course_id)} ({html.escape(str(info.type))})</strong>"
                         f"<span>{mins_to_time(iv.day_start)} - {mins_to_time(iv.day_end)}</span>"
                         f'<span style="font-size: 10px; margin-top: 2px;">'
-                        f"{html.escape(iv.room)} | {cid}</span></div>"
+                        f"{html.escape(iv.room)} | {html.escape(cid)}</span></div>"
                     )
             out.append("</div>")
         out.append("</div></div>")

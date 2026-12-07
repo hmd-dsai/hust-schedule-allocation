@@ -59,3 +59,19 @@ def test_missing_timetable_file(tmp_path):
                             "week_1_start": "2026-08-31"}, with_file=False)
     with pytest.raises(FileNotFoundError):
         catalog.list_semesters(str(tmp_path))
+
+
+def test_format_weeks():
+    from schedule_alloc.render import format_weeks
+    assert format_weeks((22, 25, 26, 27, 30)) == "22,25-27,30"
+    assert format_weeks(()) == ""
+
+
+def test_html_escapes_timetable_text():
+    from schedule_alloc.models import Course, Interval, Schedule, SelectedCourse, Section
+    from schedule_alloc.render import to_html
+    evil = "<img src=x onerror=alert(1)>"
+    sec = Section(evil, evil, None, (Interval(2, 480, 600, evil, (1,)),))
+    course = Course(evil, evil, "", 3, (sec,))
+    out = to_html([Schedule((evil,), 0)], [SelectedCourse(course, True, (sec,))], evil)
+    assert evil not in out

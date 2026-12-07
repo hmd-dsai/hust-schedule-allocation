@@ -9,7 +9,8 @@
 *   [Course Configuration](#course-configuration)
 *   [Pipeline Configuration (config.json)](#pipeline-configuration-configjson)
     *   [How Diverse Generation Works](#how-diverse-generation-works)
-*   [Running the Allocator](#running-the-allocator)
+*   [Web App](#web-app)
+*   [Running the Allocator (CLI)](#running-the-allocator-cli)
 *   [Output](#output)
 *   [Tests](#tests)
 *   [Customization](#customization)
@@ -36,6 +37,7 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 
 ```text
 .
+├── app.py                      <-- Streamlit web app (`streamlit run app.py`)
 ├── config.json                 <-- CLI configuration (paths, constraints, penalties, solver, visual)
 ├── requirements.txt
 ├── requirements-dev.txt        <-- pytest
@@ -56,6 +58,7 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 │   ├── solver.py               <-- CP-SAT model + iterative diverse generation
 │   ├── scoring.py              <-- Penalty score of a schedule
 │   ├── render.py               <-- Markdown and interactive HTML output
+│   ├── webstate.py             <-- Web app choices <-> core types <-> URL token
 │   └── cli.py                  <-- `python -m schedule_alloc`
 └── tests/                       <-- Golden snapshot on the 20261 timetable + unit tests
 ```
@@ -173,7 +176,21 @@ python -m schedule_alloc --data input/data/raw.xlsx --course input/course/20261.
 
 ---
 
-## Running the Allocator
+## Web App
+
+```bash
+streamlit run app.py
+```
+
+Pick a published semester (or upload a newer HUST export), search and add courses, optionally pin classes or mark courses optional, set credit bounds, preferences and blocked times, then press **Xếp lịch**. Each result has the class codes ready to copy, a class table and the weekly grid. If no schedule exists, the app lists the smallest set of your choices that clash.
+
+Every choice is stored in the page URL (`?s=...`), so a link can be bookmarked or sent to a friend. Nothing is stored on the server.
+
+**Deploying** (Streamlit Community Cloud): connect the GitHub repo, main file `app.py`, Python 3.11+. Publishing a new semester = committing a `data/<semester>/` folder (see [Publishing a semester](#publishing-a-semester)); the app redeploys on push.
+
+---
+
+## Running the Allocator (CLI)
 
 With your virtual environment active, from the repo root:
 

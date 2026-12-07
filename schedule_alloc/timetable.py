@@ -144,6 +144,7 @@ def _group_sections(rows: list[dict]) -> tuple[Section, ...]:
             sections[class_id] = {
                 "type": raw_type if isinstance(raw_type, str) else None,
                 "attached": _id_str(row["Mã_lớp_kèm"]),
+                "note": str(row["Ghi_chú"]).strip() if pd.notna(row.get("Ghi_chú")) else "",
                 "intervals": [],
             }
         interval = parse_time(row["Thời_gian"], row["Thứ"], row["Phòng"], class_id=class_id)
@@ -154,7 +155,7 @@ def _group_sections(rows: list[dict]) -> tuple[Section, ...]:
             )
     return tuple(
         Section(class_id=cid, type=s["type"], attached_class_id=s["attached"],
-                intervals=tuple(s["intervals"]))
+                intervals=tuple(s["intervals"]), note=s["note"])
         for cid, s in sections.items()
     )
 
