@@ -1,24 +1,21 @@
 """Unit tests for scoring. The 20261 golden schedules never trigger the gap-day
 penalty (every top schedule uses consecutive days), so it's covered here."""
-import penalties
+from schedule_alloc.models import Interval, Preferences, Section
+from schedule_alloc.scoring import penalty
 
-CFG = {
-    "early_morning_threshold": 505,
-    "early_morning_weight": 100,
-    "late_afternoon_threshold": 950,
-    "late_afternoon_weight": 50,
-    "unique_day_weight": 300,
-    "gap_day_weight": 50,
-}
+PREFS = Preferences()  # defaults: 505/100, 950/50, day 300, gap 50
 
 
 def _iv(dotw, start, end):
-    return {"dotw": dotw, "dayStart": start, "dayEnd": end}
+    return Interval(dotw=dotw, day_start=start, day_end=end, room="", weeks=(1,))
 
 
 def _score(*intervals_per_class):
-    lookup = {str(i): {"intervals": ivs} for i, ivs in enumerate(intervals_per_class)}
-    return penalties.calculate_score({"classes": list(lookup)}, lookup, CFG)
+    sections = {
+        str(i): Section(class_id=str(i), type="LT+BT", attached_class_id=None, intervals=tuple(ivs))
+        for i, ivs in enumerate(intervals_per_class)
+    }
+    return penalty(list(sections), sections, PREFS)
 
 
 def test_single_midday_class():

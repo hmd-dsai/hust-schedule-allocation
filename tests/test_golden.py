@@ -14,8 +14,8 @@ import os
 
 import pytest
 
-import main
-import prep
+from schedule_alloc import selection, solver, timetable
+from schedule_alloc.models import Constraints, Preferences, SolverSettings
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE_DIR = os.path.join(HERE, "fixtures", "20261")
@@ -54,25 +54,58 @@ def _check_golden(name, actual):
     assert actual == expected
 
 
+def _load():
+    tt = timetable.load(CONFIG["paths"]["data"])
+    courses, _ = selection.select(tt, selection.load_requests(CONFIG["paths"]["course"]))
+    return tt, courses
+
+
+def _section_dict(s):
+    return {
+        "classID": s.class_id,
+        "type": s.type,
+        "attachedClassID": s.attached_class_id,
+        "intervals": [
+            {"dotw": iv.dotw, "dayStart": iv.day_start, "dayEnd": iv.day_end,
+             "absStart": iv.abs_start, "absEnd": iv.abs_end, "room": iv.room,
+             "weeks": list(iv.weeks)}
+            for iv in s.intervals
+        ],
+    }
+
+
 def test_prep_output_matches_golden():
-    semester, class_list = prep.preprocess(CONFIG["paths"]["data"], CONFIG["paths"]["course"])
-    # Round-trip through JSON so tuples/ints compare the same way as the file.
-    actual = json.loads(json.dumps({"semester": semester, "courses": class_list}))
+    tt, courses = _load()
+    # Same shape as the pre-refactor prep.preprocess() output the golden file holds.
+    actual = {
+        "semester": tt.semester,
+        "courses": [
+            {
+                "courseID": c.course.course_id,
+                "courseName": c.course.name,
+                "isRequired": c.required,
+                "credits": c.course.credits,
+                "classesReg": [_section_dict(s) for s in c.reg_sections],
+                "classesTN": [_section_dict(s) for s in c.tn_sections],
+            }
+            for c in courses
+        ],
+    }
     _check_golden("20261_prep.json", actual)
 
 
 def test_diverse_schedules_match_golden():
-    model, class_vars, class_list, _, class_weights = main.build_schedule(CONFIG)
-    top = main.generate_diverse_schedules(
-        model, class_vars, class_list, class_weights,
-        CONFIG["penalties"],
-        batch_limit=CONFIG["solver"]["solution_limit"],
-        target_count=CONFIG["solver"]["export_top_n"],
-        diversity_threshold=CONFIG["solver"]["diversity_threshold"],
+    _, courses = _load()
+    result = solver.solve(
+        courses,
+        Constraints(**CONFIG["constraints"]),
+        Preferences(**CONFIG["penalties"]),
+        SolverSettings(
+            solution_limit=CONFIG["solver"]["solution_limit"],
+            target_count=CONFIG["solver"]["export_top_n"],
+            diversity_threshold=CONFIG["solver"]["diversity_threshold"],
+        ),
     )
-    actual = [
-        {"penalty_score": s["penalty_score"], "classes": sorted(s["classes"])}
-        for s in top
-    ]
+    actual = [{"penalty_score": s.penalty, "classes": sorted(s.class_ids)} for s in result.schedules]
     assert actual, "pipeline produced no schedules"
     _check_golden("20261_schedules.json", actual)
