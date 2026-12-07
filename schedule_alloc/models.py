@@ -113,7 +113,7 @@ class Constraints:
 
 @dataclass(frozen=True)
 class Preferences:
-    """Soft rules: each adds penalty points; lower total is better."""
+    """Soft rules: each adds penalty points per week; lower total is better."""
     early_morning_threshold: int = 505   # 08:25
     early_morning_weight: int = 100
     late_afternoon_threshold: int = 950  # 15:50
@@ -134,7 +134,8 @@ class SolverSettings:
 @dataclass(frozen=True)
 class Schedule:
     class_ids: tuple[str, ...]
-    penalty: int
+    penalty: int            # summed over every week of the semester (what's minimized)
+    per_week: float = 0.0   # penalty / weeks in the run: the number shown to users
 
 
 @dataclass(frozen=True)

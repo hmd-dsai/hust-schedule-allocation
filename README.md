@@ -129,6 +129,8 @@ Your desired classes are defined via a JSON file. Create a file named after the 
 
 All runtime parameters live in `config.json` at the repo root:
 
+Penalties are counted **week by week** from the classes that actually meet that week, then summed over the semester (shown as an average per week). Classes sharing a slot on alternating weeks therefore count once a week, and part-semester courses weigh proportionally less.
+
 | Key | Description |
 | --- | --- |
 | `semester` | Optional. Use a published `data/<semester>/` timetable and its week dates instead of `paths.data` / `visual.week_1_start`. |

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from .catalog import week_start
-from .models import Interval, Schedule, SelectedCourse
+from .models import LT, Interval, Schedule, SelectedCourse
 
 DAY_NAMES = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ Nhật"}
 COLORS = ["#e2f0cb", "#ffdfba", "#ffb3ba", "#b5ead7", "#c7ceea", "#f1cbff", "#e0feff", "#ffd1d1"]
@@ -58,6 +58,13 @@ def _lookup(courses: list[SelectedCourse]) -> dict[str, _Row]:
     }
 
 
+def registration_codes(schedule: Schedule, courses: list[SelectedCourse]) -> list[str]:
+    """Codes to enter on the registration portal: every selected class except
+    plain lectures (LT), which come with the BT they're attached to."""
+    lookup = _lookup(courses)
+    return [cid for cid in schedule.class_ids if lookup[cid].type != LT]
+
+
 def total_credits(schedule: Schedule, courses: list[SelectedCourse]) -> int:
     lookup = _lookup(courses)
     seen = {}
@@ -73,10 +80,10 @@ def to_markdown(schedules: list[Schedule], courses: list[SelectedCourse], semest
 
     for i, sched in enumerate(schedules):
         course_ids = {lookup[cid].course_id for cid in sched.class_ids}
-        lines.append(f"## Option {i + 1} (Penalty Score: {sched.penalty})")
+        lines.append(f"## Option {i + 1} (Penalty per week: {sched.per_week:.0f})")
         lines.append(f"**Total Courses:** {len(course_ids)} | "
                      f"**Total Credits:** {total_credits(sched, courses)}")
-        lines.append(f"**Registration Codes:** `{', '.join(sched.class_ids)}`\n")
+        lines.append(f"**Registration Codes:** `{', '.join(registration_codes(sched, courses))}`\n")
         lines.append("| Course ID | Course Name | Class ID | Type | Room | Day | Time | Weeks |")
         lines.append("|---|---|---|---|---|---|---|---|")
 
@@ -178,7 +185,7 @@ def to_html(
 
     for i, sched in enumerate(schedules):
         out.append('<div class="schedule-wrapper">')
-        out.append(f"<h2>Lựa chọn {first_number + i} (Penalty: {sched.penalty})</h2>")
+        out.append(f"<h2>Lựa chọn {first_number + i} (điểm phạt/tuần: {sched.per_week:.0f})</h2>")
         out.append('<div class="grid"><div class="header-cell">Giờ</div>')
         out.extend(f'<div class="header-cell">{DAY_NAMES[d]}</div>' for d in range(2, 9))
 

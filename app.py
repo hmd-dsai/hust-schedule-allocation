@@ -152,8 +152,6 @@ with st.sidebar:
 # --- main: courses ---------------------------------------------------------------------
 
 st.title("📅 Xếp lịch học HUST")
-st.caption("Chọn môn, đặt ưu tiên, rồi bấm **Xếp lịch** để nhận các lịch không trùng giờ, "
-           "khác nhau rõ rệt. Liên kết trên thanh địa chỉ lưu toàn bộ lựa chọn - gửi cho bạn bè được.")
 
 if tt is None:
     st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu.")
@@ -290,19 +288,20 @@ if res:
             st.error("Không tìm được lịch nào (hết thời gian tìm kiếm). Thử bớt môn hoặc nới điều kiện.")
     else:
         st.subheader(f"{len(scheds)} lịch gợi ý")
-        st.caption("Điểm phạt càng thấp càng hợp với ưu tiên của bạn.")
+        st.caption("Điểm phạt trung bình mỗi tuần - càng thấp càng hợp với ưu tiên của bạn.")
         by_id = {s.class_id: (c.course, s) for c in courses for s in c.sections}
-        tabs = st.tabs([f"Lựa chọn {i + 1} · {s.penalty}" for i, s in enumerate(scheds)])
+        tabs = st.tabs([f"Lựa chọn {i + 1} · {s.per_week:.0f}" for i, s in enumerate(scheds)])
         for i, (tab, sched) in enumerate(zip(tabs, scheds)):
             with tab:
                 days = {iv.dotw for cid in sched.class_ids for iv in by_id[cid][1].intervals}
                 m1, m2, m3 = st.columns(3)
-                m1.metric("Điểm phạt", sched.penalty)
+                m1.metric("Điểm phạt / tuần", f"{sched.per_week:.0f}")
                 m2.metric("Tín chỉ", render.total_credits(sched, courses))
                 m3.metric("Số ngày lên trường", len(days))
 
                 st.markdown("**Mã lớp để đăng ký** (bấm biểu tượng sao chép):")
-                st.code(", ".join(sched.class_ids), language=None)
+                st.code(", ".join(render.registration_codes(sched, courses)), language=None)
+                st.caption("Lớp LT không cần nhập riêng - đi kèm theo lớp BT.")
 
                 rows = []
                 for cid in sched.class_ids:

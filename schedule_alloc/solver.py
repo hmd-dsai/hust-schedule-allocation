@@ -49,6 +49,13 @@ class ScheduleModel:
     assumption_vars: dict[int, cp_model.IntVar] = field(default_factory=dict)
 
     @property
+    def n_weeks(self) -> int:
+        """Weeks in which any candidate section meets: the denominator for the
+        per-week average, the same for every schedule of one run."""
+        return len({w for sec in self.sections_by_id.values()
+                    for iv in sec.intervals for w in iv.weeks})
+
+    @property
     def max_distance(self) -> int:
         """Largest diversity distance two schedules could have, ignoring clashes:
         every flexible group swaps pattern (one out + one in = 2 x weight)."""
@@ -225,46 +232,61 @@ def add_penalty_objective(sm: ScheduleModel, prefs: Preferences) -> cp_model.Lin
     """Encodes scoring.penalty() as a linear objective and minimizes it, so each
     round returns the best schedule rather than the best of an arbitrary sample.
 
-    - early/late: a fixed cost per selected section (sum over its meetings)
-    - days:       day_d <=> some selected section meets on weekday d
-    - gaps:       empty weekdays between first and last campus day
+    Like scoring.penalty it works per week, summed over weeks:
+    - early/late: a fixed cost per selected section (per meeting, per week it runs)
+    - days:       day_{w,d} <=> some selected section meets on weekday d in week w
+    - gaps:       per week, empty weekdays between its first and last campus day
                   = last - first + 1 - (number of campus days), 0 if none
+    Weeks in which exactly the same sections meet on the same days are
+    identical, so they share variables and are weighted by how often they occur.
     """
     m = sm.model
     terms = []
-    sections_on_day: dict[int, list[cp_model.IntVar]] = {}
+    # week -> {weekday -> section IDs meeting then}
+    week_days: dict[int, dict[int, set[str]]] = {}
 
     for cid, var in sm.class_vars.items():
         cost = 0
         for iv in sm.sections_by_id[cid].intervals:
+            per_meeting = 0
             if iv.day_start < prefs.early_morning_threshold:
-                cost += prefs.early_morning_weight
+                per_meeting += prefs.early_morning_weight
             if iv.day_end > prefs.late_afternoon_threshold:
-                cost += prefs.late_afternoon_weight
-            sections_on_day.setdefault(iv.dotw, []).append(var)
+                per_meeting += prefs.late_afternoon_weight
+            cost += per_meeting * len(iv.weeks)
+            for w in iv.weeks:
+                week_days.setdefault(w, {}).setdefault(iv.dotw, set()).add(cid)
         if cost:
             terms.append(cost * var)
 
-    days = sorted(sections_on_day)
-    day_vars = {}
-    for d in days:
-        day = m.NewBoolVar(f"day_{d}")
-        m.AddMaxEquality(day, sections_on_day[d])  # exact OR, so gaps can't be gamed
-        day_vars[d] = day
-    terms.append(prefs.unique_day_weight * sum(day_vars.values()))
+    # Group identical weeks.
+    shapes: dict[tuple, int] = {}
+    for days in week_days.values():
+        shape = tuple(sorted((d, tuple(sorted(ids))) for d, ids in days.items()))
+        shapes[shape] = shapes.get(shape, 0) + 1
 
-    if days and prefs.gap_day_weight:
-        lo, hi = days[0], days[-1]
-        first = m.NewIntVar(lo, hi, "first_day")
-        last = m.NewIntVar(lo, hi, "last_day")
-        any_day = m.NewBoolVar("any_day")
-        m.AddMaxEquality(any_day, list(day_vars.values()))
-        m.Add(last >= first)
-        for d, day in day_vars.items():
-            m.Add(first <= d).OnlyEnforceIf(day)
-            m.Add(last >= d).OnlyEnforceIf(day)
-        # Minimisation pulls first/last tight onto the real first/last day.
-        terms.append(prefs.gap_day_weight * (last - first + any_day - sum(day_vars.values())))
+    for n, (shape, count) in enumerate(shapes.items()):
+        day_vars = {}
+        for d, ids in shape:
+            day = m.NewBoolVar(f"day_{n}_{d}")
+            # exact OR, so gaps can't be gamed by switching on an empty day
+            m.AddMaxEquality(day, [sm.class_vars[cid] for cid in ids])
+            day_vars[d] = day
+        terms.append(count * prefs.unique_day_weight * sum(day_vars.values()))
+
+        if prefs.gap_day_weight and len(day_vars) > 1:
+            lo, hi = min(day_vars), max(day_vars)
+            first = m.NewIntVar(lo, hi, f"first_day_{n}")
+            last = m.NewIntVar(lo, hi, f"last_day_{n}")
+            any_day = m.NewBoolVar(f"any_day_{n}")
+            m.AddMaxEquality(any_day, list(day_vars.values()))
+            m.Add(last >= first)
+            for d, day in day_vars.items():
+                m.Add(first <= d).OnlyEnforceIf(day)
+                m.Add(last >= d).OnlyEnforceIf(day)
+            # Minimisation pulls first/last tight onto the real first/last day.
+            terms.append(count * prefs.gap_day_weight
+                         * (last - first + any_day - sum(day_vars.values())))
 
     objective = sum(terms)
     m.Minimize(objective)
@@ -338,7 +360,8 @@ def generate_diverse(
             result.warnings.append(
                 f"Schedule {iteration + 1} hit the time limit; it may not be the best possible."
             )
-        kept = Schedule(ids, scoring.penalty(ids, sm.sections_by_id, prefs))
+        total = scoring.penalty(ids, sm.sections_by_id, prefs)
+        kept = Schedule(ids, total, per_week=total / max(1, sm.n_weeks))
         result.schedules.append(kept)
         sm.model.Add(_distance_terms(sm, kept) >= threshold)
         logger.info(f"Kept schedule {iteration + 1}/{settings.target_count} (penalty {kept.penalty}).")

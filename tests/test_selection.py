@@ -62,3 +62,11 @@ def test_old_json_schema_still_loads():
          "kw": ["ignored"], "classIDs": [101], "hasTN": True},
     ]})
     assert reqs == [CourseRequest("PH1120E", required=False, pinned_class_ids=("101",))]
+
+
+def test_registration_codes_skip_lectures():
+    from schedule_alloc.models import Schedule
+    from schedule_alloc.render import registration_codes
+    (course,), _ = select(TT, [CourseRequest("PH1120E")])
+    sched = Schedule(("100", "101", "900"), 0)
+    assert registration_codes(sched, [course]) == ["101", "900"]

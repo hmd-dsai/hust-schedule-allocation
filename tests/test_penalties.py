@@ -47,3 +47,29 @@ def test_one_empty_day():
 
 def test_same_day_counted_once():
     assert _score([_iv(4, 600, 700)], [_iv(4, 800, 900)]) == 300
+
+
+def _sections(*intervals):
+    return {str(i): Section(str(i), "LT+BT", None, (iv,)) for i, iv in enumerate(intervals)}
+
+
+def test_alternating_weeks_count_once_per_week():
+    # LT on even weeks, BT on odd weeks, same late Thursday slot (ends 17:30).
+    secs = _sections(
+        Interval(5, 905, 1050, "", (22, 24, 26)),
+        Interval(5, 905, 1050, "", (23, 25, 27)),
+    )
+    # each of the 6 weeks: one campus day (300) + one late meeting (50)
+    assert penalty(list(secs), secs, PREFS) == 6 * (300 + 50)
+
+
+def test_partial_semester_course_weighs_less():
+    full = _sections(Interval(2, 600, 700, "", tuple(range(1, 11))))
+    half = _sections(Interval(2, 600, 700, "", tuple(range(1, 6))))
+    assert penalty(list(half), half, PREFS) * 2 == penalty(list(full), full, PREFS)
+
+
+def test_days_counted_per_week():
+    # Mon every week, Wed only in week 1 -> week 1: 2 days + 1 gap; week 2: 1 day
+    secs = _sections(Interval(2, 600, 700, "", (1, 2)), Interval(4, 600, 700, "", (1,)))
+    assert penalty(list(secs), secs, PREFS) == (2 * 300 + 50) + 300
