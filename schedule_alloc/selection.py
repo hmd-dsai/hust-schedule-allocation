@@ -5,13 +5,18 @@ from __future__ import annotations
 import json
 import logging
 
-from .models import BT, CourseRequest, SelectedCourse, Section, TN, Timetable
+from .models import BT, CourseRequest, Issue, SelectedCourse, Section, TN, Timetable
+from .validation import course_issues, describe
 
 logger = logging.getLogger(__name__)
 
 
 class SelectionError(ValueError):
     """A request that can't be satisfied from this timetable (bad code, bad pin)."""
+
+    def __init__(self, problem: str | Issue):
+        self.issue = problem if isinstance(problem, Issue) else None
+        super().__init__(describe(problem) if isinstance(problem, Issue) else problem)
 
 
 def _apply_pins(sections: tuple[Section, ...], pinned: set[str]) -> tuple[Section, ...]:
@@ -33,39 +38,53 @@ def _apply_pins(sections: tuple[Section, ...], pinned: set[str]) -> tuple[Sectio
     return tuple(s for s in sections if s.class_id in keep)
 
 
-def select(timetable: Timetable, requests: list[CourseRequest]) -> tuple[list[SelectedCourse], list[str]]:
+def _prefer_timed(sections: tuple[Section, ...], pinned: set[str]) -> tuple[Section, ...]:
+    """Leaves out classes with no time yet when the group has others that do.
+    They cost no penalty and never clash, so the solver would always pick them."""
+    timed = tuple(s for s in sections if not s.untimed or s.class_id in pinned)
+    return timed if any(not s.untimed for s in sections) else sections
+
+
+def select(timetable: Timetable, requests: list[CourseRequest]) -> tuple[list[SelectedCourse], list[Issue]]:
     """Returns (selected courses in request order, warnings).
 
     Raises SelectionError for problems the user must fix: a required course
     that isn't in the timetable, or a pinned class ID that doesn't exist.
     """
     selected: list[SelectedCourse] = []
-    warnings: list[str] = []
+    warnings: list[Issue] = []
 
     for req in requests:
         course = timetable.courses.get(req.course_id)
         if course is None or not course.sections:
-            msg = (f"Course '{req.course_id}' has no classes in the {timetable.semester} "
-                   "timetable (typo, or not offered this semester).")
+            issue = Issue("all_excluded" if timetable.excluded(req.course_id) else "not_offered",
+                          req.course_id, detail=timetable.semester)
             if req.required:
-                raise SelectionError(msg)
-            warnings.append(msg + " It was skipped.")
+                raise SelectionError(issue)
+            warnings.append(issue)
             continue
 
         pinned = {str(c) for c in req.pinned_class_ids}
         missing = pinned - {s.class_id for s in course.sections}
         if missing:
-            raise SelectionError(
-                f"Class ID(s) {sorted(missing)} not found in course '{req.course_id}'."
-            )
+            known = missing & timetable.excluded(req.course_id).keys()
+            raise SelectionError(Issue("excluded_pin" if known else "bad_pin", req.course_id,
+                                       tuple(sorted(known or missing))))
 
-        sections = course.sections
+        warnings += course_issues(course)
+        reg = _prefer_timed(course.reg_sections, pinned)
+        tn = _prefer_timed(course.tn_sections, pinned)
+        candidates = reg + tn
+        skipped = len(course.sections) - len(candidates)
+        if skipped:
+            warnings.append(Issue("untimed_skipped", req.course_id, detail=str(skipped)))
+
+        sections = candidates
         if pinned:
-            reg = _apply_pins(tuple(s for s in sections if s.type != TN), pinned)
-            tn = _apply_pins(tuple(s for s in sections if s.type == TN), pinned)
-            sections = reg + tn
+            sections = _apply_pins(reg, pinned) + _apply_pins(tn, pinned)
 
-        selected.append(SelectedCourse(course=course, required=req.required, sections=sections))
+        selected.append(SelectedCourse(course=course, required=req.required,
+                                       sections=sections, candidates=candidates))
         logger.debug(
             f"Course '{req.course_id}': {len(selected[-1].reg_sections)} LT/BT sections, "
             f"{len(selected[-1].tn_sections)} TN sections."

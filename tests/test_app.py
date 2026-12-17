@@ -68,3 +68,28 @@ def test_pin_missing_after_timetable_update_warns():
     assert not at.exception
     assert any("999999" in w.value for w in at.warning)
     assert at.multiselect(key="pin::SSH1121").value == []
+
+
+def test_closed_class_is_usable_with_a_warning():
+    from schedule_alloc import catalog, timetable
+    from schedule_alloc.webstate import CoursePick, UIState, encode
+    tt = timetable.load(catalog.get_semester("20261").timetable_path)
+    course, sec = next((c, s) for c in tt.courses.values() for s in c.sections
+                       if s.closed and s.intervals)
+    at = _app(encode(UIState(semester="20261", min_credits=0,
+                             courses=[CoursePick(course.course_id, pinned=[sec.class_id])])))
+    at.button[0].click().run()
+    assert not at.exception and sec.class_id in at.code[0].value
+    assert any("đã kết thúc đăng ký" in w.value for w in at.warning)
+
+
+def test_broken_published_file_shows_an_error(tmp_path, monkeypatch):
+    folder = tmp_path / "20261"
+    folder.mkdir()
+    (folder / "meta.json").write_text(
+        '{"semester": "20261", "timetable": "t.csv", "week_1_start": "2026-08-31"}', encoding="utf-8")
+    (folder / "t.csv").write_text("Mã_lớp,Mã_HP\n1,AA1000\n", encoding="utf-8")
+    monkeypatch.setenv("SCHEDULE_ALLOC_DATA_DIR", str(tmp_path))
+    at = _app()
+    assert not at.exception
+    assert "thiếu cột" in at.error[0].value

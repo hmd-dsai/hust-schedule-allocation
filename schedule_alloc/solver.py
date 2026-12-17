@@ -110,10 +110,12 @@ def build_model(
         return lit
 
     if diagnose:
-        # Pins become assumptions over the full section list.
+        # Pins become assumptions over everything that was eligible before them.
+        def eligible(c: SelectedCourse):
+            return c.course.sections if c.candidates is None else c.candidates
         pinned = {c.course.course_id: {s.class_id for s in c.sections}
-                  for c in courses if len(c.sections) < len(c.course.sections)}
-        courses = [SelectedCourse(c.course, c.required, c.course.sections) for c in courses]
+                  for c in courses if len(c.sections) < len(eligible(c))}
+        courses = [SelectedCourse(c.course, c.required, eligible(c)) for c in courses]
 
     # 1. No two selected sections may overlap in any week.
     for crs in courses:
@@ -138,27 +140,23 @@ def build_model(
 
     model.AddNoOverlap(all_intervals)
 
-    # 2. Pick one LT+BT or BT per course (exactly one if required); an LT is
-    #    selected exactly when one of its BTs is; at most/exactly one TN.
+    # 2. Pick one main class per course (exactly one if required): an LT+BT, a
+    #    BT, or a project/internship/workshop class. An LT is selected exactly
+    #    when one of its BTs is. One TN goes with the main class, if there are any.
     groups: list[DecisionGroup] = []
+    total_credits = 0
     for crs in courses:
         cid = crs.course.course_id
         reg = crs.reg_sections
         ltbt = [s for s in reg if s.type == LT_BT]
         bt = [s for s in reg if s.type == BT]
         lt = [s for s in reg if s.type == LT]
-
-        known = {s.class_id for s in ltbt + bt + lt}
-        for s in reg:
-            if s.class_id not in known:
-                logger.warning(
-                    f"Class '{s.class_id}' in course '{cid}' has unrecognized type "
-                    f"'{s.type}' (expected LT, BT or LT+BT) - it is left unconstrained."
-                )
+        other = [s for s in reg if s.type not in (LT_BT, BT, LT)]
+        main = ltbt + bt + other
 
         required_lit = assume(Conflict("required", cid)) if diagnose and crs.required else None
 
-        primary = [class_vars[s.class_id] for s in ltbt + bt]
+        primary = [class_vars[s.class_id] for s in main]
         if primary:
             if required_lit is not None:
                 model.AddAtMostOne(primary)
@@ -191,18 +189,21 @@ def build_model(
                 model.AddExactlyOne(tn_vars)
             else:
                 model.AddAtMostOne(tn_vars)
+            if primary and not crs.required:
+                # Taking an optional course means taking its lab too.
+                model.Add(sum(tn_vars) == sum(primary))
+
+        # Credits come with the main class, or with the lab if that's all there is.
+        credit_vars = primary or [class_vars[s.class_id] for s in crs.tn_sections]
+        total_credits += sum(credit_vars) * crs.course.credits
 
         lt_by_id = {s.class_id: s for s in lt}
-        for picks in (ltbt + bt, list(crs.tn_sections)):
+        for picks in (main, list(crs.tn_sections)):
             group = _decision_group(cid, picks, lt_by_id)
             if group:
                 groups.append(group)
 
     # 3. Credit bounds.
-    total_credits = 0
-    for crs in courses:
-        primary = [class_vars[s.class_id] for s in crs.reg_sections if s.type in (LT_BT, BT)]
-        total_credits += sum(primary) * crs.course.credits
     min_ct = model.Add(total_credits >= constraints.min_credits)
     max_ct = model.Add(total_credits <= constraints.max_credits)
     if diagnose:

@@ -15,6 +15,7 @@ from datetime import date
 
 from . import catalog, render, selection, solver, timetable
 from .models import Constraints, Preferences, SolverSettings
+from .validation import describe
 
 logger = logging.getLogger("schedule_alloc")
 
@@ -68,6 +69,7 @@ def load_config(args) -> dict:
         cfg.setdefault("visual", {})["week_1_start"] = info.week_1_start.isoformat()
     if args.data:
         paths["data"] = args.data
+        cfg.pop("semester", None)  # an explicit file may be for any semester
     if args.course:
         paths["course"] = args.course
     cfg["paths"] = paths
@@ -132,14 +134,14 @@ def main(argv=None) -> int:
     week_1_start = date.fromisoformat(start) if start else None
 
     try:
-        tt = timetable.load(cfg["paths"]["data"])
+        tt = timetable.load(cfg["paths"]["data"], expect_semester=cfg.get("semester") and str(cfg["semester"]))
         courses, warnings = selection.select(tt, selection.load_requests(cfg["paths"]["course"]))
         result = solver.solve(courses, constraints, prefs, settings)
     except (ValueError, FileNotFoundError) as e:
         logger.error(str(e))
         return 1
 
-    for w in warnings + result.warnings:
+    for w in [describe(i) for i in warnings] + result.warnings:
         logger.warning(w)
     if not result.schedules:
         logger.error("No schedule satisfies all the constraints.")

@@ -54,6 +54,8 @@ Because university scheduling is a massive combinatorial problem, relying on bru
 │   ├── catalog.py              <-- Published semesters in data/, week-number -> date anchor
 │   ├── models.py               <-- Dataclasses: Course, Section, Interval, Preferences, ...
 │   ├── timetable.py            <-- Reads the raw export, auto-detects the header row
+│   ├── validation.py           <-- Data problem messages, comparing two versions of a file
+│   ├── check.py                <-- `python -m schedule_alloc.check`: check a timetable before publishing
 │   ├── selection.py            <-- Course requests -> sections the solver may pick; request JSON
 │   ├── solver.py               <-- CP-SAT model + iterative diverse generation
 │   ├── scoring.py              <-- Penalty score of a schedule
@@ -98,7 +100,30 @@ Put the file in `data/<semester>/` next to a `meta.json`:
 
 **Updates during registration season:** HUST re-issues the timetable several times. Replace the file in the semester's folder (update the date in `label`), commit and push. Shared links keep working; if a link pins a class that no longer exists, the app says so and drops that pin.
 
+**Check before you commit:**
+
+```bash
+python -m schedule_alloc.check          # everything in data/
+python -m schedule_alloc.check 20261    # one semester
+python -m schedule_alloc.check new.xlsx --against old.xlsx
+```
+
+It says whether the file is usable and lists what was left out, plus the classes added, removed, cancelled, moved or closed since the last commit. `pytest` also fails if a published file isn't usable.
+
 **Unofficial / draft timetables:** put them in a folder ending in `-draft` (e.g. `data/20262-draft/`, same `meta.json` format). These folders are git-ignored, so they work locally (marked as a draft in the app) but are never published. Once the official file is published under the same semester code, it takes precedence over the draft.
+
+### What is checked
+
+| Problem in the file | What happens |
+| --- | --- |
+| Missing columns, wrong or mixed semesters, no classes, over 5% of classes with unreadable times | File rejected with the reason |
+| Class cancelled (`Huỷ lớp`), or its time is impossible or unreadable | Class left out |
+| One meeting listed once per room | Merged into one meeting (`room A / room B`) |
+| Exercise class (BT) whose lecture is under another course code | The lecture's meetings are added to it |
+| Class has no time yet | Used only if pinned, or if the course has no class with a time |
+| Some weeks make no sense (`25-26,39-30`) | Readable weeks are used; warning on the schedule |
+| Registration closed (`Kết thúc ĐK`), or the lecture isn't in the file | Usable; warning on the schedule |
+| Course needs a lab (`Cần_TN`) but has no usable lab class | Warning |
 
 ### Using a file directly
 
