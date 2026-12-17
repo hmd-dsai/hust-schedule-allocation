@@ -49,16 +49,30 @@ _TEXT = {
     "excluded_pin": ("{c}: lớp {ids} đã bị huỷ hoặc có thời gian không hợp lệ.",
                      "{c}: class {ids} is cancelled or has an invalid time."),
     # from the solver
-    "fewer_schedules": ("Chỉ tìm được {d} lịch: không còn lịch nào đủ khác với các lịch đã có.",
-                        "Found {d} schedules: no other schedule is different enough from the ones already found."),
-    "time_limit": ("Lịch thứ {d} có thể chưa phải tốt nhất vì đã hết thời gian tìm kiếm.",
-                   "Schedule {d} hit the time limit; it may not be the best possible."),
+    "time_limit": ("Đã hết thời gian tìm kiếm, có thể còn lịch tốt hơn.",
+                   "Hit the time limit; there may be a better schedule."),
     "credit_bounds": ("Số tín chỉ tối thiểu lớn hơn tối đa ({d}).",
                       "The minimum number of credits is above the maximum ({d})."),
     "only_lectures": ("{c}: TKB chỉ có lớp lý thuyết, không có lớp BT hay LT+BT để đăng ký.",
                       "{c}: the timetable only has lectures (LT), with no BT or LT+BT to register for."),
+    # from editing a schedule by hand
+    "missing_required": ("Thiếu môn bắt buộc: {c} {d}", "Missing required course: {c} {d}"),
+    "clash": ("Trùng giờ: {d}", "Clash: {d}"),
+    "in_blocked": ("{c}: lớp {ids} trùng giờ bận ({d})", "{c}: class {ids} is in a blocked time ({d})"),
+    "credits_low": ("Ít hơn số tín chỉ đã chọn: {d}", "Below the chosen number of credits: {d}"),
+    "credits_high": ("Nhiều hơn số tín chỉ đã chọn: {d}", "Above the chosen number of credits: {d}"),
+    "too_few_credits": ("Không đủ tín chỉ tối thiểu để đăng ký: {d}", "Below the fewest credits HUST allows: {d}"),
+    "too_many_credits": ("Vượt quá tín chỉ tối đa được đăng ký: {d}", "Above the most credits HUST allows: {d}"),
 }
 MAX_IDS = 8
+
+# Registering is impossible. Everything else is a warning: unwise or incomplete,
+# but HUST would accept it.
+_ERRORS = {"clash", "too_few_credits", "too_many_credits"}
+
+
+def is_error(issue: Issue) -> bool:
+    return issue.code in _ERRORS
 
 
 def describe(issue: Issue, lang: str = "en") -> str:
@@ -81,7 +95,7 @@ def schedule_issues(schedule: Schedule, courses: list[SelectedCourse]) -> list[I
     chosen = set(schedule.class_ids)
     issues = []
     for crs in courses:
-        picked = [s for s in crs.sections if s.class_id in chosen]
+        picked = [s for s in crs.course.sections if s.class_id in chosen]
         for code, flagged in (
             ("closed", [s for s in picked if s.closed]),
             ("untimed", [s for s in picked if s.untimed]),

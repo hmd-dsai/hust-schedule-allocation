@@ -2,7 +2,7 @@
 
     python -m schedule_alloc [--config config.json] [--semester 20262 | --data ...] [--course ...]
 
-Writes schedules.md, schedules.html and solver.log into paths.output_dir.
+Writes schedule.md, schedule.html and solver.log into paths.output_dir.
 """
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ import sys
 from datetime import date
 
 from . import catalog, render, selection, solver, timetable
-from .models import Constraints, Preferences, SolverSettings
+from .fmt import mins_to_time
+from .models import Constraints
 from .validation import describe
 
 logger = logging.getLogger("schedule_alloc")
@@ -105,8 +106,8 @@ def _describe(c, constraints: Constraints) -> str:
     if c.kind == "pinned":
         return f"pinned classes of {c.course_id}"
     if c.kind == "blocked":
-        return (f"blocked time Thứ {c.slot.dotw} {render.mins_to_time(c.slot.start)}-"
-                f"{render.mins_to_time(c.slot.end)}")
+        return (f"blocked time Thứ {c.slot.dotw} {mins_to_time(c.slot.start)}-"
+                f"{mins_to_time(c.slot.end)}")
     if c.kind == "min_credits":
         return f"min_credits = {constraints.min_credits}"
     if c.kind == "max_credits":
@@ -120,30 +121,24 @@ def main(argv=None) -> int:
     out_dir = cfg["paths"]["output_dir"]
     _setup_logging(out_dir, args.verbose)
 
-    s = cfg.get("solver", {})
     constraints = Constraints(**cfg.get("constraints", {}))
-    prefs = Preferences(**cfg.get("penalties", {}))
-    for old in ("solution_limit", "diversity_threshold"):
-        if old in s:
-            logger.warning(f"config solver.{old} is no longer used (see solver.diversity_ratio).")
-    settings = SolverSettings(
-        target_count=s.get("export_top_n", 10),
-        diversity_ratio=s.get("diversity_ratio", 0.3),
-    )
+    for old in ("penalties", "solver"):
+        if old in cfg:
+            logger.warning(f"config '{old}' is no longer used: the single best schedule is returned.")
     start = cfg.get("visual", {}).get("week_1_start")
     week_1_start = date.fromisoformat(start) if start else None
 
     try:
         tt = timetable.load(cfg["paths"]["data"], expect_semester=cfg.get("semester") and str(cfg["semester"]))
         courses, warnings = selection.select(tt, selection.load_requests(cfg["paths"]["course"]))
-        result = solver.solve(courses, constraints, prefs, settings)
+        result = solver.solve(courses, constraints)
     except (ValueError, FileNotFoundError) as e:
         logger.error(str(e))
         return 1
 
     for w in warnings + result.warnings:
         logger.warning(describe(w))
-    if not result.schedules:
+    if result.schedule is None:
         logger.error("No schedule satisfies all the constraints.")
         if result.conflicts:
             logger.error("These can't all hold at once - drop or relax at least one:")
@@ -151,11 +146,11 @@ def main(argv=None) -> int:
                 logger.error("  - " + _describe(c, constraints))
         return 1
 
-    with open(os.path.join(out_dir, "schedules.md"), "w", encoding="utf-8") as f:
-        f.write(render.to_markdown(result.schedules, courses, tt.semester))
-    with open(os.path.join(out_dir, "schedules.html"), "w", encoding="utf-8") as f:
-        f.write(render.to_html(result.schedules, courses, tt.semester, week_1_start))
-    logger.info(f"Wrote {len(result.schedules)} schedule(s) to {out_dir}/schedules.(md|html)")
+    with open(os.path.join(out_dir, "schedule.md"), "w", encoding="utf-8") as f:
+        f.write(render.to_markdown(result.schedule, courses, tt.semester))
+    with open(os.path.join(out_dir, "schedule.html"), "w", encoding="utf-8") as f:
+        f.write(render.to_html(result.schedule, courses, tt.semester, week_1_start))
+    logger.info(f"Wrote the schedule to {out_dir}/schedule.(md|html)")
     return 0
 
 

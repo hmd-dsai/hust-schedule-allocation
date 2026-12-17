@@ -68,5 +68,5 @@ def test_registration_codes_skip_lectures():
     from schedule_alloc.models import Schedule
     from schedule_alloc.render import registration_codes
     (course,), _ = select(TT, [CourseRequest("PH1120E")])
-    sched = Schedule(("100", "101", "900"), 0)
+    sched = Schedule(("100", "101", "900"))
     assert registration_codes(sched, [course]) == ["101", "900"]

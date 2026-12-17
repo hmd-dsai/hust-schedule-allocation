@@ -4,13 +4,13 @@ Each folder holds the unmodified HUST export plus a meta.json:
 
     {
         "semester": "20261",
-        "label": "20261 (chính thức, 29/07/2026)",   # optional
+        "updated": "2026-07-29",       # date of HUST's file, shown in the name
         "timetable": "timetable.xlsx",                # file in this folder
         "week_1_start": "2026-08-31"   # Monday of week 1 in the timetable's
     }                                  # week numbering (academic-year weeks)
 
 To publish a new semester: add the folder, commit, push. To update it during
-registration season, replace the file (and the label's date), commit, push.
+registration season, replace the file (and `updated`), commit, push.
 
 Folders named *-draft are git-ignored: put unofficial timetables there to use
 them locally without ever publishing them. The folder name is free; the
@@ -57,18 +57,25 @@ def read_meta(folder: str) -> SemesterInfo:
     for key in ("semester", "timetable", "week_1_start"):
         if key not in meta:
             raise ValueError(f"{path} is missing '{key}'.")
+    semester = str(meta["semester"])
+    draft = os.path.basename(os.path.normpath(folder)).endswith("-draft")
     anchor = date.fromisoformat(meta["week_1_start"])
     if anchor.weekday() != 0:
         raise ValueError(f"{path}: week_1_start {anchor} is not a Monday.")
     timetable_path = os.path.join(folder, meta["timetable"])
     if not os.path.exists(timetable_path):
         raise FileNotFoundError(f"{path} points to missing file '{meta['timetable']}'.")
+    label = semester
+    if draft:
+        label += " (không chính thức)"
+    elif meta.get("updated"):
+        label += f" (cập nhật {date.fromisoformat(meta['updated']):%d/%m/%Y})"
     return SemesterInfo(
-        semester=str(meta["semester"]),
-        label=meta.get("label") or str(meta["semester"]),
+        semester=semester,
+        label=label,
         timetable_path=timetable_path,
         week_1_start=anchor,
-        draft=os.path.basename(os.path.normpath(folder)).endswith("-draft"),
+        draft=draft,
     )
 
 

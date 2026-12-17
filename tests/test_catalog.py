@@ -70,7 +70,7 @@ def test_missing_timetable_file(tmp_path):
 
 
 def test_format_weeks():
-    from schedule_alloc.render import format_weeks
+    from schedule_alloc.fmt import format_weeks
     assert format_weeks((22, 25, 26, 27, 30)) == "22,25-27,30"
     assert format_weeks(()) == ""
 
@@ -81,14 +81,15 @@ def test_html_escapes_timetable_text():
     evil = "<img src=x onerror=alert(1)>"
     sec = Section(evil, evil, None, (Interval(2, 480, 600, evil, (1,)),))
     course = Course(evil, evil, "", 3, (sec,))
-    out = to_html([Schedule((evil,), 0)], [SelectedCourse(course, True, (sec,))], evil)
+    out = to_html(Schedule((evil,)), [SelectedCourse(course, True, (sec,))], evil)
     assert evil not in out
 
 
 def test_official_wins_over_draft(tmp_path):
     meta = {"semester": "20262", "timetable": "timetable.csv", "week_1_start": "2026-08-31"}
-    _write(tmp_path / "20262-draft", {**meta, "label": "draft"})
+    _write(tmp_path / "20262-draft", meta)
     assert catalog.list_semesters(str(tmp_path))[0].draft
-    _write(tmp_path / "20262", {**meta, "label": "official"})
+    assert catalog.list_semesters(str(tmp_path))[0].label == "20262 (không chính thức)"
+    _write(tmp_path / "20262", {**meta, "updated": "2026-12-09"})
     (only,) = catalog.list_semesters(str(tmp_path))
-    assert only.label == "official" and not only.draft
+    assert only.label == "20262 (cập nhật 09/12/2026)" and not only.draft

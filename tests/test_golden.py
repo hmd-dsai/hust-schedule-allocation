@@ -1,7 +1,7 @@
 """Golden snapshot of the full pipeline on the 20261 timetable.
 
 Locks in current behaviour before the refactor: the parsed course/class data
-(prep output) and the final diverse schedules (class sets + penalty scores).
+(prep output) and the final schedule.
 Any refactor must reproduce these exactly. If a change is *meant* to alter
 results, regenerate with:
 
@@ -15,7 +15,7 @@ import os
 import pytest
 
 from schedule_alloc import selection, solver, timetable
-from schedule_alloc.models import Constraints, Preferences, SolverSettings
+from schedule_alloc.models import Constraints
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE_DIR = os.path.join(HERE, "fixtures", "20261")
@@ -29,15 +29,6 @@ CONFIG = {
         "course": os.path.join(FIXTURE_DIR, "courses.json"),
     },
     "constraints": {"min_credits": 14, "max_credits": 20},
-    "penalties": {
-        "early_morning_threshold": 505,
-        "early_morning_weight": 100,
-        "late_afternoon_threshold": 950,
-        "late_afternoon_weight": 50,
-        "unique_day_weight": 300,
-        "gap_day_weight": 50,
-    },
-    "solver": {"export_top_n": 10, "diversity_ratio": 0.3},
 }
 
 
@@ -94,17 +85,8 @@ def test_prep_output_matches_golden():
     _check_golden("20261_prep.json", actual)
 
 
-def test_diverse_schedules_match_golden():
+def test_schedule_matches_golden():
     _, courses = _load()
-    result = solver.solve(
-        courses,
-        Constraints(**CONFIG["constraints"]),
-        Preferences(**CONFIG["penalties"]),
-        SolverSettings(
-            target_count=CONFIG["solver"]["export_top_n"],
-            diversity_ratio=CONFIG["solver"]["diversity_ratio"],
-        ),
-    )
-    actual = [{"penalty_score": s.penalty, "classes": sorted(s.class_ids)} for s in result.schedules]
-    assert actual, "pipeline produced no schedules"
-    _check_golden("20261_schedules.json", actual)
+    result = solver.solve(courses, Constraints(**CONFIG["constraints"]))
+    assert result.schedule, "pipeline produced no schedule"
+    _check_golden("20261_schedule.json", sorted(result.schedule.class_ids))

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Credits HUST lets a student register for in one semester.
+MIN_CREDITS, MAX_CREDITS = 8, 24
+
 MINUTES_PER_DAY = 1440
 MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY
 
@@ -139,7 +142,8 @@ class Constraints:
 
 @dataclass(frozen=True)
 class Preferences:
-    """Soft rules: each adds penalty points per week; lower total is better."""
+    """What makes one timetable nicer than another: each adds penalty points per
+    week, and the solver minimizes the total. Internal - users never see points."""
     early_morning_threshold: int = 505   # 08:25
     early_morning_weight: int = 100
     late_afternoon_threshold: int = 950  # 15:50
@@ -149,19 +153,8 @@ class Preferences:
 
 
 @dataclass(frozen=True)
-class SolverSettings:
-    target_count: int = 10          # diverse schedules wanted
-    # Fraction (0-1] of the largest possible difference between two schedules
-    # that each new schedule must differ from every kept one by.
-    diversity_ratio: float = 0.3
-    max_time_per_round: float | None = None  # seconds; None = no cap
-
-
-@dataclass(frozen=True)
 class Schedule:
-    class_ids: tuple[str, ...]
-    penalty: int            # summed over every week of the semester (what's minimized)
-    per_week: float = 0.0   # penalty / weeks in the run: the number shown to users
+    class_ids: tuple[str, ...]  # including the LT a chosen BT is attached to
 
 
 @dataclass(frozen=True)
@@ -175,6 +168,6 @@ class Conflict:
 
 @dataclass
 class SolveResult:
-    schedules: list[Schedule] = field(default_factory=list)
+    schedule: Schedule | None = None
     warnings: list[Issue] = field(default_factory=list)
     conflicts: list[Conflict] = field(default_factory=list)  # set when no schedule exists
