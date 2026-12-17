@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from schedule_alloc import catalog, check, selection, solver, timetable
-from schedule_alloc.models import Constraints, CourseRequest, Preferences, SolverSettings
+from schedule_alloc.models import Constraints, CourseRequest
 from schedule_alloc.timetable import TimetableError
 from schedule_alloc.validation import _TEXT, compare, course_issues, describe, schedule_issues
 
@@ -32,9 +32,9 @@ def ids(tt, course="AA1000"):
     return [s.class_id for s in tt.courses[course].sections]
 
 
-def solve(tt, *requests, lo=0, hi=40, n=1):
+def solve(tt, *requests, lo=0, hi=40):
     courses, warnings = selection.select(tt, list(requests))
-    result = solver.solve(courses, Constraints(lo, hi), Preferences(), SolverSettings(target_count=n))
+    result = solver.solve(courses, Constraints(lo, hi))
     return courses, warnings, result
 
 
@@ -101,7 +101,7 @@ def test_meeting_in_two_rooms_is_merged_and_schedulable():
     tt = load(row("1", room="A", weeks="1-3"), row("1", room="B", weeks="2-4"))
     (sec,) = tt.courses["AA1000"].sections
     assert {(iv.room, iv.weeks) for iv in sec.intervals} == {("A", (1,)), ("A / B", (2, 3)), ("B", (4,))}
-    assert solve(tt, CourseRequest("AA1000"))[2].schedules
+    assert solve(tt, CourseRequest("AA1000"))[2].schedule
 
 
 def test_room_change_mid_semester_is_untouched():
@@ -118,7 +118,7 @@ def test_lecture_under_another_course_is_checked_for_clashes():
         row("31", course="CC1000", day="2"),  # same time as the shared lecture
     )
     assert {iv.dotw for iv in tt.courses["BB1000"].sections[0].intervals} == {2, 4}
-    assert not solve(tt, CourseRequest("BB1000"), CourseRequest("CC1000"))[2].schedules
+    assert not solve(tt, CourseRequest("BB1000"), CourseRequest("CC1000"))[2].schedule
 
 
 # --- flagged --------------------------------------------------------------------------
@@ -131,7 +131,7 @@ def test_flags_on_a_chosen_schedule():
         row("4", course="DD1000", day="5", weeks="1-2,39-30,5"),
     )
     courses, _, result = solve(tt, *(CourseRequest(c) for c in tt.courses))
-    found = {(i.code, i.course_id) for i in schedule_issues(result.schedules[0], courses)}
+    found = {(i.code, i.course_id) for i in schedule_issues(result.schedule, courses)}
     assert found == {("closed", "AA1000"), ("missing_lecture", "BB1000"),
                      ("untimed", "CC1000"), ("unclear_weeks", "DD1000")}
     assert tt.courses["DD1000"].sections[0].intervals[0].weeks == (1, 2, 5)
@@ -146,11 +146,11 @@ def test_missing_lab_is_flagged():
 
 def test_untimed_class_is_only_used_when_pinned_or_alone():
     tt = load(row("1", day="", when="", weeks=""), row("2", when="0645-0815"))
-    _, warnings, result = solve(tt, CourseRequest("AA1000"), n=5)
-    assert [s.class_ids for s in result.schedules] == [("2",)]
+    _, warnings, result = solve(tt, CourseRequest("AA1000"))
+    assert result.schedule.class_ids == ("2",)
     assert [w.code for w in warnings] == ["untimed_skipped"]
     _, _, result = solve(tt, CourseRequest("AA1000", pinned_class_ids=("1",)))
-    assert result.schedules[0].class_ids == ("1",)
+    assert result.schedule.class_ids == ("1",)
 
 
 def test_untimed_classes_are_not_blamed_on_pins():
@@ -165,13 +165,13 @@ def test_untimed_classes_are_not_blamed_on_pins():
 def test_single_kind_courses_schedule_one_class_with_credits(type_):
     tt = load(row("1", type_=type_), row("2", type_=type_, day="3"))
     _, _, result = solve(tt, CourseRequest("AA1000"), lo=3, hi=3)
-    assert len(result.schedules[0].class_ids) == 1
+    assert len(result.schedule.class_ids) == 1
 
 
 def test_optional_course_brings_its_lab():
     tt = load(row("1"), row("2", type_="TN", day="4"))
     _, _, result = solve(tt, CourseRequest("AA1000", required=False), lo=3)
-    assert set(result.schedules[0].class_ids) == {"1", "2"}
+    assert set(result.schedule.class_ids) == {"1", "2"}
 
 
 # --- comparing versions, check command -----------------------------------------------------
@@ -214,6 +214,7 @@ def test_every_published_timetable_is_usable():
     for info in catalog.list_semesters(os.path.join(catalog.PROJECT_ROOT, "data"), strict=True):
         if not info.draft:
             timetable.load(info.timetable_path, expect_semester=info.semester)
+            assert "cập nhật" in info.label, "meta.json needs an 'updated' date"
 
 
 def test_every_message_renders_in_both_languages():

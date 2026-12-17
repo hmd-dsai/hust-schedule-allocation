@@ -1,5 +1,9 @@
 """Headless smoke tests of app.py through Streamlit's AppTest."""
+import base64
+import json
 import os
+import re
+import zlib
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -38,12 +42,240 @@ def test_loads_latest_semester():
     assert at.selectbox(key="semester").value == "20261"
 
 
-def test_solve_shows_schedules(picked):
-    picked.slider(key="credits").set_value((1, 20)).run()
+@pytest.fixture
+def solved(picked):
+    picked.slider(key="credits").set_value((8, 20)).run()
+    return picked.button(key="solve").click().run()
+
+
+def _component(at, name):
+    """(proto, data) of a custom component, or None if it isn't on the page."""
+    for e in at.main:
+        if getattr(e, "type", "") == "bidi_component" and e.proto.component_name == name:
+            return e.proto, json.loads(e.proto.json or e.proto.mixed.json)
+    return None
+
+
+def _codes(at):
+    box = _component(at, "copy_box")
+    return box[1]["text"].split(", ") if box else []
+
+
+def _errors(at):
+    return "\n".join(e.value for e in at.error)
+
+
+def _warnings(at):
+    return "\n".join(w.value for w in at.warning)
+
+
+def _table(at):
+    return next(d for d in at.dataframe if "Mã lớp" in d.value).value
+
+
+def _in_schedule(at):
+    table = _table(at)
+    return list(dict.fromkeys(table[table["Mã lớp"].notna()]["Mã HP"]))
+
+
+def _send(at, **event):
+    """AppTest can't click inside tables and components, so send what the browser would."""
+    states = at._tree.get_widget_states()
+    states.widgets.add(**event)
+    return at._run(states)
+
+
+def _click(at, button, cid, kind=None):
+    """Press a button of the course table: 'pencil' or 'button' (x / +)."""
+    table = _table(at)
+    rows = table[(table["Mã HP"] == cid) & table[button].notna()]
+    if kind:
+        rows = rows[rows["Loại"] == kind]
+    proto = next(d for d in at.dataframe if "Mã lớp" in d.value).proto
+    click = json.dumps({"row": int(rows.index[0]), "label": ""})
+    return _send(at, id=proto.button_click_widgets[button], string_trigger_value={"data": click})
+
+
+def _grid_html(at):
+    return _component(at, "timetable_grid")[1]["html"]
+
+
+def _grid_action(at, **action):
+    return _send(at, id=f"$$STREAMLIT_INTERNAL_KEY_{_component(at, 'timetable_grid')[0].id}__events",
+                 json_trigger_value=json.dumps([{"event": "action", "value": action}]))
+
+
+def _switch(at, cid, class_id):
+    _click(at, "pencil", cid)
+    return at.radio[0].set_value(class_id).run()
+
+
+def _choices(at, cid):
+    """The classes offered by the pencil: [(class ID, label)], the current one first."""
+    _click(at, "pencil", cid)
+    return [(re.search(r"\b\d{6}\b", o).group(), o) for o in at.radio[0].options]
+
+
+def test_solve_shows_one_valid_schedule(solved):
+    assert not solved.exception and not solved.error and not solved.warning
+    assert not solved.tabs and len(_codes(solved)) == 4
+    assert _in_schedule(solved) == COURSES
+
+
+def test_no_penalty_settings_or_scores(solved):
+    assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ"]
+    assert [m.label for m in solved.metric] == ["Tín chỉ", "Số ngày lên trường"]
+
+
+def test_credit_range_is_what_hust_allows(picked):
+    from schedule_alloc.webstate import UIState, encode
+    slider = picked.slider(key="credits")
+    assert (slider.min, slider.max) == (8, 24)
+    old_link = _app(encode(UIState(semester="20261", min_credits=1, max_credits=35)))
+    assert old_link.slider(key="credits").value == (8, 24)
+
+
+def test_optional_courses_are_in_the_schedule_and_unmarked(picked):
+    for cid in COURSES[1:]:
+        picked.toggle(key=f"req::{cid}").set_value(False).run()
+    picked.slider(key="credits").set_value((8, 20)).run()
     picked.button(key="solve").click().run()
-    assert not picked.exception and not picked.error
-    assert len(picked.tabs) == 10
-    assert picked.code[0].value  # class IDs to copy
+    assert _in_schedule(picked) == COURSES
+    table = _table(picked)
+    assert set(table[table["required"] == "*"]["Mã HP"]) == {"SSH1121"}
+
+
+def test_table_buttons(solved):
+    table = _table(solved).set_index(["Mã HP", "Loại"])
+    assert table.loc[("PH1120E", "LT"), ["pencil", "button"]].isna().all()  # comes with its BT
+    assert table.loc[("PH1120E", "BT"), ["pencil", "button"]].notna().all()
+    assert table.loc[("PH1120E", "TN"), "pencil"] and table.loc[[("PH1120E", "TN")], "button"].isna().all()
+
+
+def test_switching_a_class(solved):
+    choices = _choices(solved, "IT2030")
+    old, new = choices[0][0], choices[1][0]
+    assert old in _codes(solved)
+    _switch(solved, "IT2030", new)
+    assert not solved.exception and not solved.error and not solved.warning
+    assert new in _codes(solved) and old not in _codes(solved)
+    assert not solved.radio  # the dialog closed
+
+
+def test_lab_has_its_own_pencil(solved):
+    _click(solved, "pencil", "PH1120E", "TN")
+    assert all(" · TN · " in o for o in solved.radio[0].options)
+
+
+def test_clashing_classes_come_last_and_are_an_error_when_picked(solved):
+    choices = _choices(solved, "SSH1121")
+    marked = ["trùng" in label for _, label in choices]
+    assert any(marked) and marked == sorted(marked)
+    good, bad = choices[0][0], choices[-1][0]
+    _switch(solved, "SSH1121", bad)
+    assert "Trùng giờ: SSH1121 / " in _errors(solved)
+    assert bad in _codes(solved) and 'class="is-error"' in _grid_html(solved)
+    _switch(solved, "SSH1121", good)
+    assert not solved.error and 'class="status"' not in _grid_html(solved)
+
+
+def test_pinned_class_is_marked_and_listed_after_the_current_one(picked):
+    pin = picked.multiselect(key="pin::SSH1121").options[-1].split(" ")[0]
+    picked.multiselect(key="pin::SSH1121").set_value([pin]).run()
+    picked.slider(key="credits").set_value((8, 20)).run()
+    picked.button(key="solve").click().run()
+    other = next(c for c, label in _choices(picked, "SSH1121") if c != pin)
+    _switch(picked, "SSH1121", other)
+    choices = _choices(picked, "SSH1121")
+    assert [c for c, _ in choices[:2]] == [other, pin]
+    assert ["Đã ghim" in label for _, label in choices[:3]] == [False, True, False]
+
+
+def test_removing_a_required_course_warns_and_plus_brings_it_back(solved):
+    before = _codes(solved)
+    _click(solved, "button", "IT2030")
+    assert "Thiếu môn bắt buộc: IT2030" in _warnings(solved)
+    assert "Không đủ tín chỉ tối thiểu để đăng ký: 5/8" in _errors(solved)
+    assert _in_schedule(solved) == ["SSH1121", "PH1120E"]
+    _click(solved, "button", "IT2030")
+    assert not solved.exception and not solved.error and not solved.warning
+    assert _codes(solved) == before
+
+
+def test_removing_everything(solved):
+    for cid in COURSES:
+        _click(solved, "button", cid)
+    assert not solved.exception and not _codes(solved)
+    assert "0/8" in _errors(solved)
+
+
+def test_credits_outside_the_chosen_range_are_only_a_warning(picked):
+    _add(picked, "MI1131E")  # 11 credits in total
+    picked.slider(key="credits").set_value((10, 20)).run()
+    picked.button(key="solve").click().run()
+    _click(picked, "button", "IT2030")
+    assert not picked.error and "Ít hơn số tín chỉ đã chọn: 8/10" in _warnings(picked)
+
+
+def test_editing_on_the_timetable(solved):
+    assert 'class="slot' not in _grid_html(solved)
+    _grid_action(solved, act="edit", course="IT2030", kind="main")
+    html = _grid_html(solved)
+    assert 'class="slot' in html and "Đổi lớp <b>IT2030</b>" in html
+    _grid_action(solved, act="cancel")
+    assert 'class="slot' not in _grid_html(solved)
+
+    _grid_action(solved, act="edit", course="IT2030", kind="main")
+    new = next(i for i in re.findall(r'data-id="(\d+)"', html) if i not in _codes(solved))
+    _grid_action(solved, act="switch", course="IT2030", kind="main", id=new)
+    assert not solved.exception
+    assert new in _codes(solved) and 'class="slot' not in _grid_html(solved)
+
+    _grid_action(solved, act="remove", course="IT2030")
+    assert _in_schedule(solved) == ["SSH1121", "PH1120E"]
+
+
+def test_edited_schedule_survives_a_shared_link(solved):
+    bad = _choices(solved, "SSH1121")[-1][0]
+    _switch(solved, "SSH1121", bad)
+    _click(solved, "button", "PH1120E")
+    restored = _app(_token(solved))
+    assert not restored.exception
+    assert _codes(restored) == _codes(solved)
+    assert _in_schedule(restored) == ["SSH1121", "IT2030"]
+
+
+def test_changed_inputs_drop_the_old_schedule_from_the_link(solved):
+    solved.slider(key="credits").set_value((9, 20)).run()
+    assert any("bấm **Xếp lịch**" in i.value for i in solved.info)
+    assert not _codes(_app(_token(solved)))
+
+
+def test_class_missing_from_a_shared_schedule_warns():
+    from schedule_alloc.webstate import CoursePick, UIState, encode
+    at = _app(encode(UIState(semester="20261", courses=[CoursePick("SSH1121")], chosen=["999999"])))
+    assert not at.exception
+    assert "999999" in _warnings(at) and "Thiếu môn bắt buộc: SSH1121" in _warnings(at)
+
+
+def test_link_from_before_the_preferences_were_removed_opens():
+    old = {"semester": "20261", "courses": [{"course_id": "IT2030", "required": True, "pinned": []}],
+           "early_level": 3, "target_count": 5, "custom_weights": None, "v": 1}
+    at = _app(base64.urlsafe_b64encode(zlib.compress(json.dumps(old).encode())).decode().rstrip("="))
+    assert not at.exception and at.session_state.courses == ["IT2030"]
+
+
+def _has_footer(at):
+    return any("mailto:" in getattr(e.proto, "url", "") for e in at.main if hasattr(e, "proto"))
+
+
+def test_footer_is_on_every_page(picked):
+    assert _has_footer(_app()) and _has_footer(picked)
+    picked.button(key="solve").click().run()  # no schedule: 8 credits < 14
+    assert picked.error and _has_footer(picked)
+    picked.slider(key="credits").set_value((8, 20)).run()
+    picked.button(key="solve").click().run()
+    assert _codes(picked) and _has_footer(picked)
 
 
 def test_infeasible_explains_credit_minimum(picked):
@@ -52,11 +284,11 @@ def test_infeasible_explains_credit_minimum(picked):
 
 
 def test_state_survives_a_shared_link(picked):
-    picked.slider(key="credits").set_value((5, 18)).run()
+    picked.slider(key="credits").set_value((9, 18)).run()
     picked.toggle(key="req::PH1120E").set_value(False).run()
     restored = _app(_token(picked))
     assert restored.session_state.courses == COURSES
-    assert restored.slider(key="credits").value == (5, 18)
+    assert restored.slider(key="credits").value == (9, 18)
     assert restored.toggle(key="req::PH1120E").value is False
 
 
@@ -97,14 +329,6 @@ def test_pin_badge_names_the_class_and_keeps_the_panel_label(picked):
     assert [e.label for e in picked.expander] == labels  # a new label would close the panel
 
 
-def test_solver_warnings_are_in_vietnamese_with_an_icon(picked):
-    picked.slider(key="credits").set_value((1, 20)).run()
-    picked.slider(key="diversity_ratio").set_value(0.8).run()
-    picked.button(key="solve").click().run()
-    (w,) = [w for w in picked.warning if "lịch nào đủ khác" in w.value]
-    assert w.icon == ":material/warning:"
-
-
 def test_bad_link_falls_back_to_defaults():
     at = _app("garbage!!")
     assert not at.exception
@@ -126,10 +350,8 @@ def test_closed_class_is_usable_with_a_warning():
     tt = timetable.load(catalog.get_semester("20261").timetable_path)
     course, sec = next((c, s) for c in tt.courses.values() for s in c.sections
                        if s.closed and s.intervals)
-    at = _app(encode(UIState(semester="20261", min_credits=0,
-                             courses=[CoursePick(course.course_id, pinned=[sec.class_id])])))
-    at.button(key="solve").click().run()
-    assert not at.exception and sec.class_id in at.code[0].value
+    at = _app(encode(UIState(semester="20261", chosen=[sec.class_id], courses=[CoursePick(course.course_id)])))
+    assert not at.exception and sec.class_id in _codes(at)
     assert any("đã kết thúc đăng ký" in w.value for w in at.warning)
 
 

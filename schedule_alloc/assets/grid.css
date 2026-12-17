@@ -1,0 +1,76 @@
+/* The weekly timetable (render.grid), in the web app and in the CLI's HTML file. */
+.timetable { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #333; background: #f4f4f9; padding-bottom: 12px; line-height: normal; }
+.timetable button { font: inherit; color: inherit; cursor: pointer; }
+.timetable svg { width: 1em; height: 1em; fill: currentColor; display: block; flex: none; }
+.timetable [hidden] { display: none !important; }
+
+.bar { position: sticky; top: var(--bar-top, 0); z-index: 50; background: white; padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 20px; }
+.semester-tag { font-weight: bold; color: #0056b3; font-size: 1.1rem; padding-right: 20px; border-right: 1px solid #ddd; }
+.timetable .btn { padding: 6px 14px; border: none; border-radius: 4px; background: #0056b3; color: white; font-weight: bold; white-space: nowrap; transition: background 0.2s; }
+.timetable .btn:hover { background: #003d82; }
+.timetable .btn:disabled { background: #ccc; cursor: not-allowed; }
+.week { font-weight: bold; font-size: 1.1rem; min-width: 250px; text-align: center; }
+
+/* Errors and warnings: counts in the bar, the list below it */
+.timetable .status { display: flex; gap: 12px; border: 1px solid #ddd; border-radius: 4px; background: white; padding: 5px 10px; font-weight: bold; }
+.status:hover, .status[aria-expanded="true"] { background: #f0f0f5; }
+.status span, .issue { display: flex; align-items: center; gap: 5px; }
+.is-error svg { color: #d00000; }
+.is-warning svg { color: #b7791f; }
+.issues { position: absolute; top: 100%; right: 8px; z-index: 60; max-width: min(560px, calc(100% - 16px)); box-sizing: border-box; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); padding: 8px 12px; font-size: 14px; }
+.issue { align-items: flex-start; padding: 4px 0; }
+.issue svg { margin-top: 2px; }
+
+.editing-bar { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 14px; }
+.timetable .editing-bar button { border: 1px solid #bbb; border-radius: 4px; background: white; padding: 3px 10px; }
+
+.schedule-wrapper { background: white; margin: 12px auto 0; padding: 12px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 1200px; overflow-x: auto; }
+.grid { display: grid; gap: 0 5px; position: relative; border-top: 1px solid #ddd; border-left: 1px solid #ddd; }
+.header-cell { text-align: center; font-weight: bold; padding: 6px 0; background: #eee; border-right: 1px solid #ddd; border-bottom: 1px solid #ddd; }
+.time-col { position: relative; border-right: 1px solid #ddd; background: #fafafa; }
+.time-label { position: absolute; width: 100%; text-align: center; font-size: 12px; color: #666; transform: translateY(-50%); }
+.day-col { position: relative; min-width: 0; border-right: 1px solid #ddd; }
+.hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid #e3e3e8; }
+.closed { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(45deg, #dcdce2 0 3px, #f1f1f5 3px 8px); }
+
+.class-block { position: absolute; width: 97%; left: 1.5%; border-radius: 4px; overflow: hidden; box-sizing: border-box; border-left: 4px solid rgba(0,0,0,0.2); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.class-block.clash { left: calc(1.5% + 97% / var(--lanes) * var(--lane)); width: calc(97% / var(--lanes)); border: 2px solid #d00000; }
+/* lines that don't fit wrap into a hidden second column, so none is cut in half */
+.lines { height: 100%; box-sizing: border-box; padding: 2px 3px 0 4px; font-size: 12px; line-height: 1.2; overflow: hidden; display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 10px; }
+.lines > * { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lines .code { font-size: 13px; }
+.lines .code.lecture b { font-weight: normal; opacity: 0.6; }
+.lines .name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.short .lines .name { -webkit-line-clamp: 1; }
+.lines .detail { font-size: 11px; line-height: 1.1; letter-spacing: -0.03em; }
+
+/* Pencil and X of a class: on hover, or after a tap on a touch screen (see grid.js).
+   A tap also counts as a hover, so without the media query it would press a
+   button that wasn't visible yet. */
+.tools { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; visibility: hidden; }
+@media (hover: hover) { .class-block:hover .tools { visibility: visible; } }
+.class-block.open .tools, .class-block:focus-visible .tools, .tools:has(:focus-visible) { visibility: visible; }
+.timetable .tools button { display: flex; padding: 3px; font-size: 15px; border: none; border-radius: 3px; background: rgba(255,255,255,0.92); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.timetable .tools button:hover { background: #0056b3; color: white; }
+.timetable .tools button[data-act="remove"]:hover { background: #d00000; }
+
+/* Choosing another class: the rest fades, every other time is an empty tag */
+.choosing .class-block { opacity: 0.4; }
+.choosing .class-block.current { opacity: 1; outline: 2px solid #333; }
+.previewing .class-block.current { opacity: 0.25; outline: none; }
+.timetable .slot { position: absolute; z-index: 5; left: calc(1.5% + 97% / var(--lanes) * var(--lane)); width: calc(97% / var(--lanes)); box-sizing: border-box; padding: 0; text-align: left; border: 2px dashed #555; border-radius: 4px; background: rgba(255,255,255,0.93); overflow: hidden; }
+.timetable .slot.clash { border-color: #d00000; }
+.timetable .slot.here { background: transparent; border-color: transparent; }
+.slot.here .lines { align-content: flex-end; justify-content: flex-end; text-align: right; padding: 0 4px 2px; }
+.timetable .slot.preview, .timetable .slot:focus-visible { background: var(--color); border-style: solid; z-index: 6; }
+.slot .no, .menu .no { color: #d00000; }
+.menu { position: absolute; z-index: 20; width: max-content; max-width: 340px; max-height: 240px; overflow-y: auto; background: white; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); font-size: 12px; }
+.timetable .menu button { display: block; width: 100%; padding: 6px 10px; text-align: left; border: none; border-bottom: 1px solid #eee; background: white; }
+.timetable .menu button:hover, .timetable .menu button:focus-visible { background: #eef4ff; }
+.pin { display: inline-flex; align-items: center; gap: 2px; color: #c8102e; font-weight: bold; }
+
+@media (max-width: 700px) {
+  .grid { min-width: 980px; }
+  .semester-tag { display: none; }
+  .week { min-width: 0; flex: 1; font-size: 0.95rem; }
+}
