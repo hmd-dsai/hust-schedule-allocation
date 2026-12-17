@@ -1,0 +1,88 @@
+{
+    "semester": "20261",
+    "dateGenerated": "2026/07/29",
+    "data": "hust-timetable-20261-official-2026_07_29.csv",
+    "courses": [
+        {
+            "courseID": "SSH1121",
+            "courseName": "Kinh tế chính trị Mác - Lênin",
+            "isRequired": true,
+            "separateLTBT": true,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "PH1120E",
+            "courseName": "Physics II",
+            "isRequired": true,
+            "separateLTBT": true,
+            "hasTN": true,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "MI1131E",
+            "courseName": "Calculus III",
+            "isRequired": true,
+            "separateLTBT": true,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "IT3160E",
+            "courseName": "Introduction to Artificial Intelligence",
+            "isRequired": true,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "IT3030E",
+            "courseName": "Computer Architecture",
+            "isRequired": true,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "IT3101E",
+            "courseName": "Object-oriented Programming",
+            "isRequired": true,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "IT2030",
+            "courseName": "Technical Writing and Presentation",
+            "isRequired": true,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "PE2401",
+            "courseName": "Bóng bàn 1",
+            "isRequired": false,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        },
+        {
+            "courseID": "PE2501",
+            "courseName": "Cầu lông 1",
+            "isRequired": false,
+            "separateLTBT": false,
+            "hasTN": false,
+            "kw": [],
+            "classIDs": []
+        }
+    ]
+}

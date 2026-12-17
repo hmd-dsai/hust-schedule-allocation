@@ -1,17 +1,11 @@
 {
-    "semester": "20261",
-    "dateGenerated": "ngày tạo file (có thể để trống)",
-    "data": "tên file thời khóa biểu (có thể để trống)",
+    "semester": "20262",
     "courses": [
         {
-            "courseID": "mã học phần",
-            "courseName": "tên học phần (có thể để trống)",
+            "courseID": "mã học phần (ví dụ MI1131E)",
             "isRequired": true,
-            "kw": [
-                "khớp với nội dung cột 'Ghi_chú' trong thời khóa biểu; để trống [] nếu muốn nhận tất cả lớp"
-            ],
             "classIDs": [
-                "danh sách các mã lớp cụ thể bạn muốn chọn"
+                "mã lớp cụ thể muốn chọn (để trống [] nếu nhận mọi lớp)"
             ]
         }
     ]
