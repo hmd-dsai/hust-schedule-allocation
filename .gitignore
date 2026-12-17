@@ -18,3 +18,6 @@ __pycache__/
 # Unofficial / draft timetables: usable locally (data/<anything>-draft/ with a
 # meta.json), never committed
 data/*-draft/
+
+# Excel lock files (contain the name of whoever has the file open)
+~$*

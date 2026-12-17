@@ -16,6 +16,7 @@ import streamlit as st
 
 from schedule_alloc import catalog, render, selection, solver, timetable
 from schedule_alloc.models import Conflict, Timetable
+from schedule_alloc.validation import describe, schedule_issues
 from schedule_alloc.webstate import LEVELS, CoursePick, UIState, decode, encode
 
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
@@ -35,14 +36,14 @@ st.set_page_config(page_title="Xếp lịch học HUST", page_icon="📅", layou
 # --- data --------------------------------------------------------------------
 
 @st.cache_resource(show_spinner="Đang đọc thời khóa biểu...", max_entries=10)
-def _load_path(path: str, mtime: float) -> Timetable:
-    return timetable.load(path)
+def _load_path(path: str, mtime: float, semester: str) -> Timetable:
+    return timetable.load(path, expect_semester=semester)
 
 
 def load_published(info: catalog.SemesterInfo) -> Timetable:
     # Keyed on the file's mtime too, so replacing the file during registration
     # season is picked up without restarting the app.
-    return _load_path(info.timetable_path, os.path.getmtime(info.timetable_path))
+    return _load_path(info.timetable_path, os.path.getmtime(info.timetable_path), info.semester)
 
 
 @st.cache_resource(show_spinner="Đang đọc file tải lên...", max_entries=5)
@@ -112,12 +113,15 @@ with st.sidebar:
         if up is not None:
             try:
                 tt = load_uploaded(up.getvalue(), up.name)
-            except ValueError as e:
-                st.error(f"Không đọc được file: {e}")
+            except timetable.TimetableError as e:
+                st.error(f"Không dùng được file này: {describe(e.issue, 'vi')}")
     else:
         info = semester_by_code[ss.semester]
         anchor = info.week_1_start
-        tt = load_published(info)
+        try:
+            tt = load_published(info)
+        except timetable.TimetableError as e:
+            st.error(f"TKB này đang bị lỗi: {describe(e.issue, 'vi')}")
         if info.draft:
             st.caption("⚠️ Bản nháp chỉ có trên máy này, có thể khác bản chính thức.")
 
@@ -162,8 +166,13 @@ with st.sidebar:
 st.title("📅 Xếp lịch học HUST")
 
 if tt is None:
-    st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu.")
+    st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu." if ss.semester == UPLOAD
+            else "Chọn kỳ khác hoặc tải file thời khóa biểu lên ở thanh bên.")
     st.stop()
+
+for issue in tt.issues:
+    if issue.course_id is None:  # about the file as a whole
+        st.warning(f"TKB {tt.semester}: {describe(issue, 'vi')}")
 
 course_ids = sorted(tt.courses)
 missing = [c for c in ss.courses if c not in tt.courses]
@@ -183,6 +192,8 @@ def section_label(course, class_id):
     parts = [class_id, sec.type or "?", render.describe_meetings(sec.intervals) or "chưa có lịch"]
     if weeks:
         parts.append(f"tuần {render.format_weeks(weeks)}")
+    if sec.closed:
+        parts.append("⚠️ đã kết thúc đăng ký")
     if sec.note:
         parts.append(sec.note)
     return " · ".join(parts)
@@ -196,7 +207,11 @@ for cid in ss.courses:
     gone = [p for p in pins if p not in valid]
     if gone:
         # e.g. a shared link from before the timetable was updated
-        st.warning(f"{cid}: lớp đã ghim {', '.join(gone)} không còn trong TKB này, đã bỏ ghim.")
+        reasons = {"cancelled": "đã bị huỷ", "bad_time": "có thời gian không hợp lệ"}
+        out = tt.excluded(cid)
+        for p in gone:
+            why = reasons.get(out.get(p), "không còn trong TKB này")
+            st.warning(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
     ss[f"pin::{cid}"] = [p for p in pins if p in valid]
     n_pins = len(ss[f"pin::{cid}"])
     title = f"**{cid}** — {course.name} · {course.credits} TC" + (f" · 📌 {n_pins}" if n_pins else "")
@@ -209,6 +224,9 @@ for cid in ss.courses:
             placeholder="Để trống = xét mọi lớp",
             help="Chỉ xếp vào các lớp đã ghim, ví dụ để học cùng bạn. Ghim lớp BT sẽ tự giữ lớp LT đi kèm.",
         )
+        for issue in tt.issues:
+            if issue.course_id == cid and issue.code in ("cancelled", "bad_time", "foreign_lecture"):
+                st.caption(describe(issue, "vi"))
 
 with st.expander("Giờ bận (không xếp lớp vào các khung giờ này)"):
     blocked_df = st.data_editor(
@@ -273,11 +291,12 @@ if st.button("Xếp lịch", type="primary", disabled=not ss.courses):
             result = solver.solve(courses, state.constraints(), state.preferences(),
                                   state.solver_settings(MAX_TIME_PER_ROUND))
         ss.result = {"token": token, "tt": tt, "anchor": anchor, "courses": courses,
-                     "result": result, "warnings": sel_warnings + result.warnings,
+                     "result": result, "warnings": [describe(w, "vi") for w in sel_warnings] + result.warnings,
                      "conflicts": [describe_conflict(c) for c in result.conflicts]}
     except (selection.SelectionError, solver.InfeasibleInput) as e:
         ss.result = None
-        st.error(str(e))
+        issue = getattr(e, "issue", None)
+        st.error(describe(issue, "vi") if issue else str(e))
 
 
 # --- results --------------------------------------------------------------------------
@@ -311,6 +330,9 @@ if res:
                 m1.metric("Điểm phạt / tuần", f"{sched.per_week:.0f}")
                 m2.metric("Tín chỉ", render.total_credits(sched, courses))
                 m3.metric("Số ngày lên trường", len(days))
+
+                for issue in schedule_issues(sched, courses):
+                    st.warning(describe(issue, "vi"))
 
                 st.markdown("**Mã lớp để đăng ký** (bấm biểu tượng sao chép):")
                 st.code(", ".join(render.registration_codes(sched, courses)), language=None)

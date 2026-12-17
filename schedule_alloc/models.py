@@ -11,7 +11,8 @@ LT = "LT"          # lecture, attached to one or more BT sections
 BT = "BT"          # exercise section; selecting one implies its LT
 LT_BT = "LT+BT"    # combined lecture + exercise, selected on its own
 TN = "TN"          # lab/practicum, chosen independently of LT/BT
-PRIMARY_TYPES = (LT_BT, BT)
+# Anything else (ĐA, ĐATN, TT, TH...: projects, internships, workshops) is
+# registered on its own, like LT+BT.
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,11 @@ class Section:
     attached_class_id: str | None
     intervals: tuple[Interval, ...]
     note: str = ""          # 'Ghi_chú' - informational only, doesn't restrict registration
+    closed: bool = False    # 'Trạng_thái' = 'Kết thúc ĐK': registration is over
+    untimed: bool = False   # some or all meetings have no time yet
+    unclear_weeks: str = ""  # parts of 'Tuần' that make no sense, e.g. '39-30'
+    needs_lab: bool = False  # 'Cần_TN' is set
+    lecture_missing: bool = False  # attached to an LT that isn't in the timetable
 
 
 @dataclass(frozen=True)
@@ -63,9 +69,27 @@ class Course:
 
 
 @dataclass(frozen=True)
+class Issue:
+    """Something about the timetable data the user or maintainer should know.
+    validation.describe() turns it into text."""
+    code: str
+    course_id: str | None = None
+    class_ids: tuple[str, ...] = ()
+    detail: str = ""
+
+
+@dataclass(frozen=True)
 class Timetable:
     semester: str
     courses: dict[str, Course]  # keyed by course_id, in file order
+    issues: tuple[Issue, ...] = ()  # rows that were repaired or left out
+
+    def excluded(self, course_id: str) -> dict[str, str]:
+        """Classes of a course left out of the timetable: class ID -> reason
+        ('cancelled' or 'bad_time')."""
+        return {cid: i.code for i in self.issues
+                if i.course_id == course_id and i.code in ("cancelled", "bad_time")
+                for cid in i.class_ids}
 
 
 @dataclass(frozen=True)
@@ -82,6 +106,8 @@ class SelectedCourse:
     course: Course
     required: bool
     sections: tuple[Section, ...]
+    # What `sections` was before pins narrowed it (None = every section).
+    candidates: tuple[Section, ...] | None = None
 
     @property
     def reg_sections(self) -> tuple[Section, ...]:

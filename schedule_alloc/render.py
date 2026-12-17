@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 from .catalog import week_start
 from .models import LT, Interval, Schedule, SelectedCourse
+from .validation import describe, schedule_issues
 
 DAY_NAMES = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ Nhật"}
 COLORS = ["#e2f0cb", "#ffdfba", "#ffb3ba", "#b5ead7", "#c7ceea", "#f1cbff", "#e0feff", "#ffd1d1"]
@@ -84,6 +85,7 @@ def to_markdown(schedules: list[Schedule], courses: list[SelectedCourse], semest
         lines.append(f"**Total Courses:** {len(course_ids)} | "
                      f"**Total Credits:** {total_credits(sched, courses)}")
         lines.append(f"**Registration Codes:** `{', '.join(registration_codes(sched, courses))}`\n")
+        lines.extend(f"> ⚠️ {describe(i)}\n" for i in schedule_issues(sched, courses))
         lines.append("| Course ID | Course Name | Class ID | Type | Room | Day | Time | Weeks |")
         lines.append("|---|---|---|---|---|---|---|---|")
 
