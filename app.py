@@ -291,12 +291,11 @@ if st.button("Xếp lịch", type="primary", disabled=not ss.courses):
             result = solver.solve(courses, state.constraints(), state.preferences(),
                                   state.solver_settings(MAX_TIME_PER_ROUND))
         ss.result = {"token": token, "tt": tt, "anchor": anchor, "courses": courses,
-                     "result": result, "warnings": [describe(w, "vi") for w in sel_warnings] + result.warnings,
+                     "result": result, "warnings": [describe(w, "vi") for w in sel_warnings + result.warnings],
                      "conflicts": [describe_conflict(c) for c in result.conflicts]}
     except (selection.SelectionError, solver.InfeasibleInput) as e:
         ss.result = None
-        issue = getattr(e, "issue", None)
-        st.error(describe(issue, "vi") if issue else str(e))
+        st.error(describe(e.issue, "vi") if e.issue else str(e))
 
 
 # --- results --------------------------------------------------------------------------

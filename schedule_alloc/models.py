@@ -176,5 +176,5 @@ class Conflict:
 @dataclass
 class SolveResult:
     schedules: list[Schedule] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
+    warnings: list[Issue] = field(default_factory=list)
     conflicts: list[Conflict] = field(default_factory=list)  # set when no schedule exists
