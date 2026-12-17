@@ -141,8 +141,8 @@ def main(argv=None) -> int:
         logger.error(str(e))
         return 1
 
-    for w in [describe(i) for i in warnings] + result.warnings:
-        logger.warning(w)
+    for w in warnings + result.warnings:
+        logger.warning(describe(w))
     if not result.schedules:
         logger.error("No schedule satisfies all the constraints.")
         if result.conflicts:

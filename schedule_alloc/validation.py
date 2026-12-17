@@ -11,7 +11,7 @@ from .models import Course, Issue, Schedule, Section, SelectedCourse, Timetable
 _TEXT = {
     # the whole file is unusable
     "unsupported_format": ("chỉ nhận file .xlsx hoặc .csv", "only .xlsx and .csv files are supported"),
-    "unreadable_file": ("file bị hỏng hoặc sai định dạng ({d})", "the file is damaged or not in its stated format ({d})"),
+    "unreadable_file": ("file bị hỏng hoặc sai định dạng", "the file is damaged or not in its stated format ({d})"),
     "no_header": ("không thấy dòng tiêu đề có cột Mã_lớp / Mã_HP", "no header row with a Mã_lớp / Mã_HP column"),
     "missing_columns": ("thiếu cột: {d}", "missing columns: {d}"),
     "mixed_semesters": ("file chứa nhiều kỳ: {d}", "the file mixes several semesters: {d}"),
@@ -48,6 +48,15 @@ _TEXT = {
     "bad_pin": ("{c}: không có lớp {ids}.", "{c}: class {ids} not found."),
     "excluded_pin": ("{c}: lớp {ids} đã bị huỷ hoặc có thời gian không hợp lệ.",
                      "{c}: class {ids} is cancelled or has an invalid time."),
+    # from the solver
+    "fewer_schedules": ("Chỉ tìm được {d} lịch: không còn lịch nào đủ khác với các lịch đã có.",
+                        "Found {d} schedules: no other schedule is different enough from the ones already found."),
+    "time_limit": ("Lịch thứ {d} có thể chưa phải tốt nhất vì đã hết thời gian tìm kiếm.",
+                   "Schedule {d} hit the time limit; it may not be the best possible."),
+    "credit_bounds": ("Số tín chỉ tối thiểu lớn hơn tối đa ({d}).",
+                      "The minimum number of credits is above the maximum ({d})."),
+    "only_lectures": ("{c}: TKB chỉ có lớp lý thuyết, không có lớp BT hay LT+BT để đăng ký.",
+                      "{c}: the timetable only has lectures (LT), with no BT or LT+BT to register for."),
 }
 MAX_IDS = 8
 

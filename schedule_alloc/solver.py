@@ -9,9 +9,10 @@ from ortools.sat.python import cp_model
 
 from . import scoring
 from .models import (
-    BT, LT, LT_BT, MINUTES_PER_WEEK, Conflict, Constraints, Preferences, Schedule,
+    BT, LT, LT_BT, MINUTES_PER_WEEK, Conflict, Constraints, Issue, Preferences, Schedule,
     SelectedCourse, Section, SolverSettings, SolveResult,
 )
+from .validation import describe
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,10 @@ DIVERSITY_WEIGHT_SCALE = 1000
 
 class InfeasibleInput(ValueError):
     """The request can't be modelled at all (as opposed to having no solution)."""
+
+    def __init__(self, issue: Issue):
+        self.issue = issue
+        super().__init__(describe(issue))
 
 
 TimePattern = frozenset  # of (dotw, day_start, day_end)
@@ -91,10 +96,8 @@ def build_model(
     then use all their sections, with the pin itself as the assumption.
     """
     if constraints.min_credits > constraints.max_credits:
-        raise InfeasibleInput(
-            f"min_credits ({constraints.min_credits}) exceeds "
-            f"max_credits ({constraints.max_credits})."
-        )
+        raise InfeasibleInput(Issue(
+            "credit_bounds", detail=f"{constraints.min_credits} > {constraints.max_credits}"))
 
     model = cp_model.CpModel()
     class_vars: dict[str, cp_model.IntVar] = {}
@@ -166,10 +169,7 @@ def build_model(
             else:
                 model.AddAtMostOne(primary)
         elif crs.required and reg:
-            raise InfeasibleInput(
-                f"Required course '{cid}' only has lecture (LT) sections with no BT or "
-                "LT+BT to register for - check the timetable data."
-            )
+            raise InfeasibleInput(Issue("only_lectures", cid))
 
         for lt_sec in lt:
             pointing = [class_vars[s.class_id] for s in bt if s.attached_class_id == lt_sec.class_id]
@@ -351,16 +351,12 @@ def generate_diverse(
         found = _solve_best(sm, settings)
         if found is None:
             if result.schedules:
-                result.warnings.append(
-                    f"Found {len(result.schedules)} of {settings.target_count} schedules: "
-                    "no other schedule is different enough from the ones already found."
-                )
+                result.warnings.append(Issue(
+                    "fewer_schedules", detail=f"{len(result.schedules)}/{settings.target_count}"))
             break
         ids, optimal = found
         if not optimal:
-            result.warnings.append(
-                f"Schedule {iteration + 1} hit the time limit; it may not be the best possible."
-            )
+            result.warnings.append(Issue("time_limit", detail=str(iteration + 1)))
         total = scoring.penalty(ids, sm.sections_by_id, prefs)
         kept = Schedule(ids, total, per_week=total / max(1, sm.n_weeks))
         result.schedules.append(kept)

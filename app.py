@@ -19,6 +19,8 @@ from schedule_alloc.models import Conflict, Timetable
 from schedule_alloc.validation import describe, schedule_issues
 from schedule_alloc.webstate import LEVELS, CoursePick, UIState, decode, encode
 
+HEADER_HEIGHT = 42  # px, a closed st.expander: keeps what's beside it level with the title
+SIDE_WIDTH = 270     # px, the required toggle + pin badge + remove button
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
 UPLOAD = "__upload__"
 DAY_LABELS = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ nhật"}
@@ -30,7 +32,15 @@ WEIGHT_FIELDS = {
     "gap_day_weight": "Mỗi ngày trống xen giữa",
 }
 
-st.set_page_config(page_title="Xếp lịch học HUST", page_icon="📅", layout="wide")
+st.set_page_config(page_title="Xếp lịch học HUST", page_icon=":material/calendar_month:", layout="wide")
+
+
+def warn(text: str) -> None:
+    st.warning(text, icon=":material/warning:")
+
+
+def fail(text: str) -> None:
+    st.error(text, icon=":material/error:")
 
 
 # --- data --------------------------------------------------------------------
@@ -114,16 +124,16 @@ with st.sidebar:
             try:
                 tt = load_uploaded(up.getvalue(), up.name)
             except timetable.TimetableError as e:
-                st.error(f"Không dùng được file này: {describe(e.issue, 'vi')}")
+                fail(f"Không dùng được file này: {describe(e.issue, 'vi')}")
     else:
         info = semester_by_code[ss.semester]
         anchor = info.week_1_start
         try:
             tt = load_published(info)
         except timetable.TimetableError as e:
-            st.error(f"TKB này đang bị lỗi: {describe(e.issue, 'vi')}")
+            fail(f"TKB này đang bị lỗi: {describe(e.issue, 'vi')}")
         if info.draft:
-            st.caption("⚠️ Bản nháp chỉ có trên máy này, có thể khác bản chính thức.")
+            st.caption(":material/warning: Bản nháp chỉ có trên máy này, có thể khác bản chính thức.")
 
     st.header("Tín chỉ")
     st.slider("Tổng tín chỉ", 0, 35, key="credits")
@@ -163,7 +173,7 @@ with st.sidebar:
 
 # --- main: courses ---------------------------------------------------------------------
 
-st.title("📅 Xếp lịch học HUST")
+st.title("Xếp lịch học HUST")
 
 if tt is None:
     st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu." if ss.semester == UPLOAD
@@ -172,16 +182,30 @@ if tt is None:
 
 for issue in tt.issues:
     if issue.course_id is None:  # about the file as a whole
-        st.warning(f"TKB {tt.semester}: {describe(issue, 'vi')}")
+        warn(f"TKB {tt.semester}: {describe(issue, 'vi')}")
 
 course_ids = sorted(tt.courses)
 missing = [c for c in ss.courses if c not in tt.courses]
 if missing:
-    st.warning(f"Không có trong TKB {tt.semester}, đã bỏ: {', '.join(missing)}")
+    warn(f"Không có trong TKB {tt.semester}, đã bỏ: {', '.join(missing)}")
     ss.courses = [c for c in ss.courses if c in tt.courses]
 
-st.multiselect(
-    "Môn học", course_ids, key="courses", placeholder="Gõ mã hoặc tên môn...",
+
+def add_course():
+    if ss.add and ss.add not in ss.courses:
+        ss.courses = [*ss.courses, ss.add]
+    ss.add = None
+
+
+def remove_course(cid):
+    ss.courses = [c for c in ss.courses if c != cid]
+    for prefix in ("req", "pin"):  # so adding it again starts fresh
+        ss.pop(f"{prefix}::{cid}", None)
+
+
+st.selectbox(
+    "Thêm môn", [c for c in course_ids if c not in ss.courses], key="add", index=None,
+    on_change=add_course, placeholder="Gõ mã hoặc tên môn...",
     format_func=lambda cid: f"{cid} — {tt.courses[cid].name} ({tt.courses[cid].credits} TC)",
 )
 
@@ -193,7 +217,7 @@ def section_label(course, class_id):
     if weeks:
         parts.append(f"tuần {render.format_weeks(weeks)}")
     if sec.closed:
-        parts.append("⚠️ đã kết thúc đăng ký")
+        parts.append("đã kết thúc đăng ký")
     if sec.note:
         parts.append(sec.note)
     return " · ".join(parts)
@@ -211,24 +235,35 @@ for cid in ss.courses:
         out = tt.excluded(cid)
         for p in gone:
             why = reasons.get(out.get(p), "không còn trong TKB này")
-            st.warning(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
+            warn(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
     ss[f"pin::{cid}"] = [p for p in pins if p in valid]
-    n_pins = len(ss[f"pin::{cid}"])
-    title = f"**{cid}** — {course.name} · {course.credits} TC" + (f" · 📌 {n_pins}" if n_pins else "")
-    with st.expander(title):
-        st.toggle("Bắt buộc", key=f"req::{cid}",
-                  help="Tắt nếu môn này chỉ là tùy chọn (có thì tốt).")
+    pins = ss[f"pin::{cid}"]
+    # Pins and the toggle sit beside the expander so they show without opening the
+    # course. The label must not change with them: a new label closes the expander.
+    title = f"**{cid}** — {course.name} · {course.credits} TC"
+    row = st.container(horizontal=True)
+    details = row.container(width="stretch")
+    side = row.container(horizontal=True, width=SIDE_WIDTH, height=HEADER_HEIGHT,
+                         border=False, vertical_alignment="center")
+    side.toggle("Bắt buộc", key=f"req::{cid}", width="content")
+    if pins:
+        more = f" +{len(pins) - 1}" if len(pins) > 1 else ""
+        side.badge(pins[0] + more, icon=":material/push_pin:", color="primary")
+    side.space("stretch")  # so the X buttons line up with or without a pin
+    side.button("", key=f"rm::{cid}", icon=":material/close:", type="tertiary",
+                on_click=remove_course, args=(cid,))
+    with details.expander(title, key=f"box::{cid}"):
         st.multiselect(
             "Ghim lớp (tùy chọn)", [s.class_id for s in course.sections], key=f"pin::{cid}",
             format_func=lambda x, c=course: section_label(c, x),
-            placeholder="Để trống = xét mọi lớp",
+            placeholder="Để trống = xét mọi lớp", select_all=False,
             help="Chỉ xếp vào các lớp đã ghim, ví dụ để học cùng bạn. Ghim lớp BT sẽ tự giữ lớp LT đi kèm.",
         )
         for issue in tt.issues:
             if issue.course_id == cid and issue.code in ("cancelled", "bad_time", "foreign_lecture"):
                 st.caption(describe(issue, "vi"))
 
-with st.expander("Giờ bận (không xếp lớp vào các khung giờ này)"):
+with st.expander("Giờ bận"):
     blocked_df = st.data_editor(
         ss.blocked_init, key="blocked_editor", num_rows="dynamic", hide_index=True,
         column_config={
@@ -244,7 +279,7 @@ for row in blocked_df.itertuples(index=False):
     if pd.isna(day) or pd.isna(start) or pd.isna(end):
         continue
     if to_minutes(end) <= to_minutes(start):
-        st.warning(f"Bỏ qua giờ bận {day} {start:%H:%M}-{end:%H:%M}: giờ kết thúc phải sau giờ bắt đầu.")
+        warn(f"Bỏ qua giờ bận {day} {start:%H:%M}-{end:%H:%M}: giờ kết thúc phải sau giờ bắt đầu.")
         continue
     blocked.append((DAY_BY_LABEL[day], to_minutes(start), to_minutes(end)))
 
@@ -284,19 +319,18 @@ def describe_conflict(c: Conflict) -> str:
     return c.kind
 
 
-if st.button("Xếp lịch", type="primary", disabled=not ss.courses):
+if st.button("Xếp lịch", key="solve", type="primary", disabled=not ss.courses):
     try:
         courses, sel_warnings = selection.select(tt, state.requests())
         with st.spinner("Đang tìm lịch..."):
             result = solver.solve(courses, state.constraints(), state.preferences(),
                                   state.solver_settings(MAX_TIME_PER_ROUND))
         ss.result = {"token": token, "tt": tt, "anchor": anchor, "courses": courses,
-                     "result": result, "warnings": [describe(w, "vi") for w in sel_warnings] + result.warnings,
+                     "result": result, "warnings": [describe(w, "vi") for w in sel_warnings + result.warnings],
                      "conflicts": [describe_conflict(c) for c in result.conflicts]}
     except (selection.SelectionError, solver.InfeasibleInput) as e:
         ss.result = None
-        issue = getattr(e, "issue", None)
-        st.error(describe(issue, "vi") if issue else str(e))
+        fail(describe(e.issue, "vi") if e.issue else str(e))
 
 
 # --- results --------------------------------------------------------------------------
@@ -306,24 +340,23 @@ if res:
     if res["token"] != token:
         st.info("Bạn đã thay đổi lựa chọn - bấm **Xếp lịch** để cập nhật kết quả.")
     for w in res["warnings"]:
-        st.warning(w)
+        warn(w)
 
     scheds = res["result"].schedules
     courses = res["courses"]
     rtt = res["tt"]
     if not scheds:
         if res["conflicts"]:
-            st.error("Không có lịch nào thỏa mãn đồng thời các điều kiện sau. "
+            fail("Không có lịch nào thỏa mãn đồng thời các điều kiện sau. "
                      "Bỏ hoặc nới lỏng ít nhất một trong số đó:\n\n"
                      + "\n".join(f"- {c}" for c in res["conflicts"]))
         else:
-            st.error("Không tìm được lịch nào (hết thời gian tìm kiếm). Thử bớt môn hoặc nới điều kiện.")
+            fail("Không tìm được lịch nào (hết thời gian tìm kiếm). Thử bớt môn hoặc nới điều kiện.")
     else:
         st.subheader(f"{len(scheds)} lịch gợi ý")
-        st.caption("Điểm phạt trung bình mỗi tuần - càng thấp càng hợp với ưu tiên của bạn.")
         by_id = {s.class_id: (c.course, s) for c in courses for s in c.sections}
         tabs = st.tabs([f"Lựa chọn {i + 1} · {s.per_week:.0f}" for i, s in enumerate(scheds)])
-        for i, (tab, sched) in enumerate(zip(tabs, scheds)):
+        for tab, sched in zip(tabs, scheds):
             with tab:
                 days = {iv.dotw for cid in sched.class_ids for iv in by_id[cid][1].intervals}
                 m1, m2, m3 = st.columns(3)
@@ -332,11 +365,10 @@ if res:
                 m3.metric("Số ngày lên trường", len(days))
 
                 for issue in schedule_issues(sched, courses):
-                    st.warning(describe(issue, "vi"))
+                    warn(describe(issue, "vi"))
 
-                st.markdown("**Mã lớp để đăng ký** (bấm biểu tượng sao chép):")
+                st.markdown("**Mã lớp để đăng ký**")
                 st.code(", ".join(render.registration_codes(sched, courses)), language=None)
-                st.caption("Lớp LT không cần nhập riêng - đi kèm theo lớp BT.")
 
                 rows = []
                 for cid in sched.class_ids:
@@ -350,7 +382,5 @@ if res:
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
                 # All text from the timetable file is HTML-escaped by render.to_html.
-                st.iframe(
-                    render.to_html([sched], courses, rtt.semester, res["anchor"], first_number=i + 1),
-                    height=900,
-                )
+                # The frame takes its content's height, so the page is the only thing that scrolls.
+                st.iframe(render.to_html([sched], courses, rtt.semester, res["anchor"], titles=False))
