@@ -152,6 +152,26 @@ def test_table_buttons(solved):
     assert table.loc[("PH1120E", "TN"), "pencil"] and table.loc[[("PH1120E", "TN")], "button"].isna().all()
 
 
+def test_table_columns_and_credits(solved):
+    table = _table(solved)
+    assert list(table.columns)[3:] == ["Mã HP", "Tên HP", "TC", "Mã lớp", "Loại", "Thứ", "Giờ", "Phòng",
+                                       "Tuần", "Ghi chú"]
+    assert list(table[table["Mã HP"] == "PH1120E"]["TC"]) == ["3", "-", "-"]  # LT, BT, TN
+
+
+def test_one_row_per_meeting(solved):
+    from schedule_alloc.fmt import weekly_meetings
+    from schedule_alloc import catalog, timetable
+    course = timetable.load(catalog.get_semester("20261").timetable_path).courses["IT2030"]
+    sec = next(s for s in course.sections if len(weekly_meetings(s.intervals)) > 1)
+    _switch(solved, "IT2030", sec.class_id)
+    rows = _table(solved)[lambda t: t["Mã HP"] == "IT2030"]
+    assert len(rows) == len(weekly_meetings(sec.intervals))
+    assert list(rows["Mã lớp"]) == [sec.class_id] + ["-"] * (len(rows) - 1)
+    assert rows["pencil"].iloc[1:].isna().all() and rows["button"].iloc[1:].isna().all()
+    assert rows["Thứ"].notna().all() and rows["Giờ"].notna().all()
+
+
 def test_switching_a_class(solved):
     choices = _choices(solved, "IT2030")
     old, new = choices[0][0], choices[1][0]

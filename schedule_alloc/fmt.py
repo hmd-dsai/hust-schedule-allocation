@@ -19,17 +19,23 @@ def format_weeks(weeks) -> str:
     return ",".join(parts)
 
 
+def format_day(dotw: int) -> str:
+    return "CN" if dotw == 8 else f"T{dotw}"
+
+
 def format_slot(dotw: int, start: int, end: int) -> str:
-    return f"T{dotw} {mins_to_time(start)}-{mins_to_time(end)}" if dotw != 8 \
-        else f"CN {mins_to_time(start)}-{mins_to_time(end)}"
+    return f"{format_day(dotw)} {mins_to_time(start)}-{mins_to_time(end)}"
+
+
+def weekly_meetings(intervals) -> list[tuple[int, int, int, str, tuple[int, ...]]]:
+    """(dotw, start, end, room, weeks) per weekly meeting, by day and time. Rows
+    for the same meeting in different weeks are merged."""
+    weeks: dict[tuple[int, int, int, str], set[int]] = {}
+    for iv in intervals:
+        weeks.setdefault((iv.dotw, iv.day_start, iv.day_end, iv.room), set()).update(iv.weeks)
+    return [(*key, tuple(sorted(w))) for key, w in sorted(weeks.items())]
 
 
 def describe_meetings(intervals) -> str:
     """'T3 08:25-10:05 C7-223; T5 ...' (one entry per weekly meeting)."""
-    seen, out = set(), []
-    for iv in sorted(intervals, key=lambda iv: (iv.dotw, iv.day_start)):
-        key = (iv.dotw, iv.day_start, iv.day_end, iv.room)
-        if key not in seen:
-            seen.add(key)
-            out.append(f"{format_slot(*key[:3])} {iv.room}")
-    return "; ".join(out)
+    return "; ".join(f"{format_slot(d, a, b)} {room}" for d, a, b, room, _ in weekly_meetings(intervals))
