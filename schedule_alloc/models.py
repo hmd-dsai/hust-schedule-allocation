@@ -14,8 +14,13 @@ LT = "LT"          # lecture, attached to one or more BT sections
 BT = "BT"          # exercise section; selecting one implies its LT
 LT_BT = "LT+BT"    # combined lecture + exercise, selected on its own
 TN = "TN"          # lab/practicum, chosen independently of LT/BT
-# Anything else (ĐA, ĐATN, TT, TH...: projects, internships, workshops) is
+TH = "TH"          # workshop practice
+# Anything else (ĐA, ĐATN, TT, TTTN, KLTN...: projects, internships, theses) is
 # registered on its own, like LT+BT.
+
+# Types that meet at set times. The others are mostly arranged with the
+# lecturer, so having no time is normal for them.
+TIMED_TYPES = (LT, BT, LT_BT, TN, TH)
 
 
 @dataclass(frozen=True)

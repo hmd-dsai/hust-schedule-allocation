@@ -127,7 +127,7 @@ def test_flags_on_a_chosen_schedule():
     tt = load(
         row("1", course="AA1000", status="Kết thúc ĐK"),
         row("2", course="BB1000", type_="BT", day="3", attached="999"),
-        row("3", course="CC1000", type_="ĐA", day="", when="", weeks=""),
+        row("3", course="CC1000", day="", when="", weeks=""),
         row("4", course="DD1000", day="5", weeks="1-2,39-30,5"),
     )
     courses, _, result = solve(tt, *(CourseRequest(c) for c in tt.courses))
@@ -135,6 +135,22 @@ def test_flags_on_a_chosen_schedule():
     assert found == {("closed", "AA1000"), ("missing_lecture", "BB1000"),
                      ("untimed", "CC1000"), ("unclear_weeks", "DD1000")}
     assert tt.courses["DD1000"].sections[0].intervals[0].weeks == (1, 2, 5)
+
+
+
+@pytest.mark.parametrize("type_", ["ĐA", "ĐATN", "TT", "TTTN", "KLTN"])
+def test_no_time_is_normal_for_projects_and_internships(type_):
+    tt = load(row("1", type_=type_, day="", when="", weeks=""))
+    courses, _, result = solve(tt, CourseRequest("AA1000"))
+    assert result.schedule.class_ids == ("1",)
+    assert schedule_issues(result.schedule, courses) == []
+
+
+@pytest.mark.parametrize("type_", ["TN", "TH"])
+def test_labs_and_workshops_without_a_time_are_flagged(type_):
+    tt = load(row("1", type_=type_, day="", when="", weeks=""))
+    courses, _, result = solve(tt, CourseRequest("AA1000"))
+    assert [i.code for i in schedule_issues(result.schedule, courses)] == ["untimed"]
 
 
 def test_missing_lab_is_flagged():

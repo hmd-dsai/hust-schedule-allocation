@@ -5,7 +5,7 @@ them in words and picks out the ones that matter for a course or a schedule.
 """
 from __future__ import annotations
 
-from .models import Course, Issue, Schedule, Section, SelectedCourse, Timetable
+from .models import TIMED_TYPES, Course, Issue, Schedule, Section, SelectedCourse, Timetable
 
 # code -> (Vietnamese, English). {c} course, {ids} class IDs, {d} detail.
 _TEXT = {
@@ -98,7 +98,7 @@ def schedule_issues(schedule: Schedule, courses: list[SelectedCourse]) -> list[I
         picked = [s for s in crs.course.sections if s.class_id in chosen]
         for code, flagged in (
             ("closed", [s for s in picked if s.closed]),
-            ("untimed", [s for s in picked if s.untimed]),
+            ("untimed", [s for s in picked if s.untimed and s.type in TIMED_TYPES]),
             ("missing_lecture", [s for s in picked if s.lecture_missing]),
         ):
             if flagged:
