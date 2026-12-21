@@ -170,9 +170,9 @@ def _tag(class_id: str, info: _Row, iv: Interval, grid_start: int, color: str, f
 
 def _tools(course: Course, sec: Section) -> str:
     """The pencil (if there is another class to switch to) and the X of a class."""
-    kind = kind_of(sec)
+    kind = kind_of(course, sec)
     pencil = ""
-    if any(len(g) > 1 for g in picks(course) if kind_of(g[0]) == kind):
+    if any(len(g) > 1 for g in picks(course) if kind_of(course, g[0]) == kind):
         pencil = (f'<button{_data(act="edit", course=course.course_id, kind=kind)} '
                   f'title="Đổi lớp" aria-label="Đổi lớp">{_PENCIL}</button>')
     return (f'<div class="tools">{pencil}<button{_data(act="remove", course=course.course_id)} '
@@ -359,7 +359,7 @@ def grid(
         out.extend(f'<div class="hour-line" style="top: {top:g}px;"></div>' for top in hours)
         for course, sec in chosen:
             cid = course.course_id
-            current = choosing is not None and (cid, kind_of(sec)) == (choosing.course_id, choosing.kind)
+            current = choosing is not None and (cid, kind_of(course, sec)) == (choosing.course_id, choosing.kind)
             out.extend(_tag(sec.class_id, lookup[sec.class_id], iv, start, color_of[cid], found,
                             _tools(course, sec) if editable else "", current)
                        for iv in sec.intervals if iv.dotw == d)

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from . import scoring
 from .fmt import format_slot, format_weeks
 from .models import (
-    BT, LT, MAX_CREDITS, MIN_CREDITS, TN, Constraints, Course, Issue, Preferences, Section, SelectedCourse,
+    BT, LT, MAX_CREDITS, MIN_CREDITS, Constraints, Course, Issue, Preferences, Section, SelectedCourse,
 )
 from .validation import is_error
 
@@ -22,12 +22,12 @@ def picks(course: Course) -> list[tuple[Section, ...]]:
     its main class (BT, LT+BT, project...) and its lab. A lecture (LT) is not a
     choice, it comes with the BT attached to it."""
     main = tuple(s for s in course.reg_sections if s.type != LT)
-    return [group for group in (main, course.tn_sections) if group]
+    return [group for group in (main, course.lab_sections) if group]
 
 
-def kind_of(sec: Section) -> str:
+def kind_of(course: Course, sec: Section) -> str:
     """The choice a class belongs to; a lecture goes with the main class."""
-    return LAB if sec.type == TN else MAIN
+    return LAB if sec in course.lab_sections else MAIN
 
 
 def with_lecture(course: Course, sec: Section) -> list[Section]:
@@ -110,7 +110,7 @@ def options(courses: list[SelectedCourse], class_ids, course_id: str, kind: str,
     ones that fit the rest of the schedule, then the ones that don't."""
     course = next(c.course for c in courses if c.course.course_id == course_id)
     found = []
-    for sec in next((g for g in picks(course) if kind_of(g[0]) == kind), ()):
+    for sec in next((g for g in picks(course) if kind_of(course, g[0]) == kind), ()):
         lecture = next(iter(with_lecture(course, sec)[:-1]), None)
         found.append(Option(
             sec, lecture, sec.class_id in class_ids,
@@ -161,7 +161,7 @@ def clashes_with(courses: list[SelectedCourse], class_ids, course: Course, sec: 
     group = next(g for g in picks(course) if sec in g)
     # What the switch would replace: this choice, and the lecture that goes with it.
     replaced = {s.class_id for s in group}
-    if group[0].type != TN:
+    if kind_of(course, group[0]) == MAIN:
         replaced |= {s.class_id for s in course.sections if s.type == LT}
     new = with_lecture(course, sec)
     return [c.course.course_id for c in courses

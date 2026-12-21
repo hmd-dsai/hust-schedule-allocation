@@ -77,7 +77,7 @@ def test_prep_output_matches_golden():
                 "isRequired": c.required,
                 "credits": c.course.credits,
                 "classesReg": [_section_dict(s) for s in c.reg_sections],
-                "classesTN": [_section_dict(s) for s in c.tn_sections],
+                "classesTN": [_section_dict(s) for s in c.lab_sections],
             }
             for c in courses
         ],

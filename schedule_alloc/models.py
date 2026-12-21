@@ -13,7 +13,8 @@ MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY
 LT = "LT"          # lecture, attached to one or more BT sections
 BT = "BT"          # exercise section; selecting one implies its LT
 LT_BT = "LT+BT"    # combined lecture + exercise, selected on its own
-TN = "TN"          # lab/practicum, chosen independently of LT/BT
+TN = "TN"          # lab/practicum: a separate lab next to LT/BT/LT+BT, else
+                   # registered on its own (see Course.lab_sections)
 TH = "TH"          # workshop practice
 # Anything else (ĐA, ĐATN, TT, TTTN, KLTN...: projects, internships, theses) is
 # registered on its own, like LT+BT.
@@ -67,13 +68,25 @@ class Course:
     sections: tuple[Section, ...]
 
     @property
-    def reg_sections(self) -> tuple[Section, ...]:
-        """LT / BT / LT+BT (anything that isn't a lab)."""
-        return tuple(s for s in self.sections if s.type != TN)
+    def lab_sections(self) -> tuple[Section, ...]:
+        """TN classes taken next to a lecture or exercise class. In a course with
+        no LT / BT / LT+BT (labs only, or a lab or a project as in MS4312), TN
+        classes are the course's own classes instead."""
+        if not any(s.type in (LT, BT, LT_BT) for s in self.sections):
+            return ()
+        return tuple(s for s in self.sections if s.type == TN)
 
     @property
-    def tn_sections(self) -> tuple[Section, ...]:
-        return tuple(s for s in self.sections if s.type == TN)
+    def reg_sections(self) -> tuple[Section, ...]:
+        """Everything that isn't a lab."""
+        labs = self.lab_sections
+        return tuple(s for s in self.sections if s not in labs)
+
+    @property
+    def needs_lab(self) -> bool:
+        """A lab is required: some class has 'Cần_TN' set. Otherwise the course's
+        labs are left out unless one is pinned (BF3525 in 20262)."""
+        return any(s.needs_lab for s in self.sections)
 
 
 @dataclass(frozen=True)
@@ -119,11 +132,13 @@ class SelectedCourse:
 
     @property
     def reg_sections(self) -> tuple[Section, ...]:
-        return tuple(s for s in self.sections if s.type != TN)
+        labs = self.course.lab_sections
+        return tuple(s for s in self.sections if s not in labs)
 
     @property
-    def tn_sections(self) -> tuple[Section, ...]:
-        return tuple(s for s in self.sections if s.type == TN)
+    def lab_sections(self) -> tuple[Section, ...]:
+        labs = self.course.lab_sections
+        return tuple(s for s in self.sections if s in labs)
 
 
 @dataclass(frozen=True)

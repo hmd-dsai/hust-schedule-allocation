@@ -388,7 +388,7 @@ def table_rows():
 
 def table_pencil():
     crs, sec = res["rows"][ss.table_pencil.row]
-    ss.dialog = (crs.course.course_id, editing.kind_of(sec))
+    ss.dialog = (crs.course.course_id, editing.kind_of(crs.course, sec))
 
 
 def table_button():
@@ -402,14 +402,14 @@ def schedule_table():
     rows, seen = [], set()
     for crs, sec in res["rows"]:
         course = crs.course
-        choices = {editing.kind_of(g[0]): len(g) for g in editing.picks(course)}
+        choices = {editing.kind_of(course, g[0]): len(g) for g in editing.picks(course)}
         # The buttons are on the class that gets registered, not on its lecture.
         pickable = sec is not None and any(sec in g for g in editing.picks(course))
         first = pickable and course.course_id not in seen
         if pickable:
             seen.add(course.course_id)
         rows.append({
-            "pencil": ":material/edit:" if pickable and choices[editing.kind_of(sec)] > 1 else None,
+            "pencil": ":material/edit:" if pickable and choices[editing.kind_of(course, sec)] > 1 else None,
             "button": ":material/add:" if sec is None else ":material/close:" if first else None,
             "required": "*" if crs.required else "",
             "Mã HP": course.course_id, "Tên HP": course.name,

@@ -85,7 +85,7 @@ def describe(issue: Issue, lang: str = "en") -> str:
 
 def course_issues(course: Course) -> list[Issue]:
     """Gaps in the data for a course, whichever classes end up chosen."""
-    if any(s.needs_lab for s in course.sections) and not course.tn_sections:
+    if course.needs_lab and not course.lab_sections:
         return [Issue("missing_lab", course.course_id)]
     return []
 
