@@ -5,7 +5,7 @@ them in words and picks out the ones that matter for a course or a schedule.
 """
 from __future__ import annotations
 
-from .models import Course, Issue, Schedule, Section, SelectedCourse, Timetable
+from .models import TIMED_TYPES, Course, Issue, Schedule, Section, SelectedCourse, Timetable
 
 # code -> (Vietnamese, English). {c} course, {ids} class IDs, {d} detail.
 _TEXT = {
@@ -85,7 +85,7 @@ def describe(issue: Issue, lang: str = "en") -> str:
 
 def course_issues(course: Course) -> list[Issue]:
     """Gaps in the data for a course, whichever classes end up chosen."""
-    if any(s.needs_lab for s in course.sections) and not course.tn_sections:
+    if course.needs_lab and not course.lab_sections:
         return [Issue("missing_lab", course.course_id)]
     return []
 
@@ -98,7 +98,7 @@ def schedule_issues(schedule: Schedule, courses: list[SelectedCourse]) -> list[I
         picked = [s for s in crs.course.sections if s.class_id in chosen]
         for code, flagged in (
             ("closed", [s for s in picked if s.closed]),
-            ("untimed", [s for s in picked if s.untimed]),
+            ("untimed", [s for s in picked if s.untimed and s.type in TIMED_TYPES]),
             ("missing_lecture", [s for s in picked if s.lecture_missing]),
         ):
             if flagged:

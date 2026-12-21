@@ -127,7 +127,7 @@ def test_flags_on_a_chosen_schedule():
     tt = load(
         row("1", course="AA1000", status="Kết thúc ĐK"),
         row("2", course="BB1000", type_="BT", day="3", attached="999"),
-        row("3", course="CC1000", type_="ĐA", day="", when="", weeks=""),
+        row("3", course="CC1000", day="", when="", weeks=""),
         row("4", course="DD1000", day="5", weeks="1-2,39-30,5"),
     )
     courses, _, result = solve(tt, *(CourseRequest(c) for c in tt.courses))
@@ -135,6 +135,21 @@ def test_flags_on_a_chosen_schedule():
     assert found == {("closed", "AA1000"), ("missing_lecture", "BB1000"),
                      ("untimed", "CC1000"), ("unclear_weeks", "DD1000")}
     assert tt.courses["DD1000"].sections[0].intervals[0].weeks == (1, 2, 5)
+
+
+@pytest.mark.parametrize("type_", ["ĐA", "ĐATN", "TT", "TTTN", "KLTN"])
+def test_no_time_is_normal_for_projects_and_internships(type_):
+    tt = load(row("1", type_=type_, day="", when="", weeks=""))
+    courses, _, result = solve(tt, CourseRequest("AA1000"))
+    assert result.schedule.class_ids == ("1",)
+    assert schedule_issues(result.schedule, courses) == []
+
+
+@pytest.mark.parametrize("type_", ["TN", "TH"])
+def test_labs_and_workshops_without_a_time_are_flagged(type_):
+    tt = load(row("1", type_=type_, day="", when="", weeks=""))
+    courses, _, result = solve(tt, CourseRequest("AA1000"))
+    assert [i.code for i in schedule_issues(result.schedule, courses)] == ["untimed"]
 
 
 def test_missing_lab_is_flagged():
@@ -169,9 +184,25 @@ def test_single_kind_courses_schedule_one_class_with_credits(type_):
 
 
 def test_optional_course_brings_its_lab():
-    tt = load(row("1"), row("2", type_="TN", day="4"))
+    tt = load(row("1", lab="TN"), row("2", type_="TN", day="4"))
     _, _, result = solve(tt, CourseRequest("AA1000", required=False), lo=3)
     assert set(result.schedule.class_ids) == {"1", "2"}
+
+
+def test_lab_is_required_only_when_cần_tn_is_set():
+    tt = load(row("1"), row("2", type_="TN", day="4"))
+    assert solve(tt, CourseRequest("AA1000"))[2].schedule.class_ids == ("1",)
+    tt = load(row("1", lab="TN"), row("2", type_="TN", day="4"))
+    assert set(solve(tt, CourseRequest("AA1000"))[2].schedule.class_ids) == {"1", "2"}
+
+
+def test_without_lectures_a_lab_is_one_of_the_classes():
+    # MS4312: a lab group, or a project arranged with the lecturer
+    tt = load(row("1", type_="TN"), row("2", type_="ĐA", day="3"))
+    course = tt.courses["AA1000"]
+    assert course.lab_sections == () and len(course.reg_sections) == 2
+    _, _, result = solve(tt, CourseRequest("AA1000"), lo=3, hi=3)
+    assert len(result.schedule.class_ids) == 1
 
 
 # --- comparing versions, check command -----------------------------------------------------

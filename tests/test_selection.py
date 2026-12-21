@@ -4,8 +4,10 @@ from schedule_alloc.models import Course, CourseRequest, Section, Timetable
 from schedule_alloc.selection import SelectionError, requests_from_dict, select
 
 
-def _sec(cid, type_, attached=None):
-    return Section(class_id=cid, type=type_, attached_class_id=attached, intervals=())
+def _sec(cid, type_, attached=None, needs_lab=None):
+    if needs_lab is None:
+        needs_lab = type_ != "TN"  # 'Cần_TN' is set on the classes that need a lab
+    return Section(class_id=cid, type=type_, attached_class_id=attached, intervals=(), needs_lab=needs_lab)
 
 
 PHYS = Course(
@@ -39,6 +41,21 @@ def test_pin_lt_keeps_its_bts():
 def test_pin_lab_only_restricts_labs():
     assert _ids(CourseRequest("PH1120E", pinned_class_ids=("901",))) == [
         "100", "101", "102", "200", "201", "901"]
+
+
+# A lab no class asks for ('Cần_TN' empty), like BF3525 in 20262.
+SPARE = Course("BF3525", "x", "", 2, (_sec("1", "LT+BT", needs_lab=False), _sec("2", "TN")))
+SPARE_TT = Timetable(semester="20262", courses={"BF3525": SPARE})
+
+
+def test_lab_no_class_asks_for_is_left_out():
+    (course,), _ = select(SPARE_TT, [CourseRequest("BF3525")])
+    assert [s.class_id for s in course.sections] == ["1"]
+
+
+def test_lab_no_class_asks_for_is_kept_when_pinned():
+    (course,), _ = select(SPARE_TT, [CourseRequest("BF3525", pinned_class_ids=("2",))])
+    assert [s.class_id for s in course.lab_sections] == ["2"]
 
 
 def test_unknown_pin_is_an_error():

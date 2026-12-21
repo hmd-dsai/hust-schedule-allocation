@@ -74,7 +74,7 @@ def build_model(
 
     # 1. No two selected sections may overlap in any week.
     for crs in courses:
-        for sec in crs.reg_sections + crs.tn_sections:
+        for sec in crs.reg_sections + crs.lab_sections:
             class_vars[sec.class_id] = model.NewBoolVar(f"sel_{sec.class_id}")
             sections_by_id[sec.class_id] = sec
 
@@ -97,7 +97,8 @@ def build_model(
 
     # 2. Pick one main class per course (exactly one if required): an LT+BT, a
     #    BT, or a project/internship/workshop class. An LT is selected exactly
-    #    when one of its BTs is. One TN goes with the main class, if there are any.
+    #    when one of its BTs is. One lab goes with the main class, if the course
+    #    has labs (selection leaves them out when none is needed).
     optional_taken = []
     total_credits = 0
     for crs in courses:
@@ -132,24 +133,23 @@ def build_model(
                 )
             model.Add(class_vars[lt_sec.class_id] == sum(pointing))
 
-        if crs.tn_sections:
-            tn_vars = [class_vars[s.class_id] for s in crs.tn_sections]
+        if crs.lab_sections:
+            lab_vars = [class_vars[s.class_id] for s in crs.lab_sections]
             if required_lit is not None:
-                model.AddAtMostOne(tn_vars)
-                model.Add(sum(tn_vars) == 1).OnlyEnforceIf(required_lit)
+                model.AddAtMostOne(lab_vars)
+                model.Add(sum(lab_vars) == 1).OnlyEnforceIf(required_lit)
             elif crs.required:
-                model.AddExactlyOne(tn_vars)
+                model.AddExactlyOne(lab_vars)
             else:
-                model.AddAtMostOne(tn_vars)
+                model.AddAtMostOne(lab_vars)
             if primary and not crs.required:
                 # Taking an optional course means taking its lab too.
-                model.Add(sum(tn_vars) == sum(primary))
+                model.Add(sum(lab_vars) == sum(primary))
 
-        # Credits come with the main class, or with the lab if that's all there is.
-        credit_vars = primary or [class_vars[s.class_id] for s in crs.tn_sections]
-        total_credits += sum(credit_vars) * crs.course.credits
-        if credit_vars and not crs.required:
-            optional_taken.append(sum(credit_vars))
+        # Credits come with the main class.
+        total_credits += sum(primary) * crs.course.credits
+        if primary and not crs.required:
+            optional_taken.append(sum(primary))
 
     # 3. Credit bounds.
     min_ct = model.Add(total_credits >= constraints.min_credits)

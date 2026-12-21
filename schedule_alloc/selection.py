@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 
-from .models import BT, CourseRequest, Issue, SelectedCourse, Section, TN, Timetable
+from .models import BT, CourseRequest, Issue, SelectedCourse, Section, Timetable
 from .validation import course_issues, describe
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ class SelectionError(ValueError):
 
 
 def _apply_pins(sections: tuple[Section, ...], pinned: set[str]) -> tuple[Section, ...]:
-    """Restricts a group of sections (all LT/BT, or all TN) to the pinned ones.
+    """Restricts a group of sections (the main classes, or the labs) to the pinned ones.
 
     A group with no pins in it is left whole, so pinning a friend's lecture
     still lets the solver choose any lab. Pinning a BT keeps the LT it's
@@ -73,21 +73,23 @@ def select(timetable: Timetable, requests: list[CourseRequest]) -> tuple[list[Se
 
         warnings += course_issues(course)
         reg = _prefer_timed(course.reg_sections, pinned)
-        tn = _prefer_timed(course.tn_sections, pinned)
-        candidates = reg + tn
-        skipped = len(course.sections) - len(candidates)
+        labs = _prefer_timed(course.lab_sections, pinned)
+        skipped = len(course.sections) - len(reg) - len(labs)
         if skipped:
             warnings.append(Issue("untimed_skipped", req.course_id, detail=str(skipped)))
+        if not course.needs_lab and not pinned & {s.class_id for s in labs}:
+            labs = ()  # no class asks for one: a lab only if the user pins it
+        candidates = reg + labs
 
         sections = candidates
         if pinned:
-            sections = _apply_pins(reg, pinned) + _apply_pins(tn, pinned)
+            sections = _apply_pins(reg, pinned) + _apply_pins(labs, pinned)
 
         selected.append(SelectedCourse(course=course, required=req.required,
                                        sections=sections, candidates=candidates))
         logger.debug(
-            f"Course '{req.course_id}': {len(selected[-1].reg_sections)} LT/BT sections, "
-            f"{len(selected[-1].tn_sections)} TN sections."
+            f"Course '{req.course_id}': {len(selected[-1].reg_sections)} main sections, "
+            f"{len(selected[-1].lab_sections)} lab sections."
         )
 
     return selected, warnings
