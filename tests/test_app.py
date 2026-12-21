@@ -96,6 +96,17 @@ def _click(at, button, cid, kind=None):
     return _send(at, id=proto.button_click_widgets[button], string_trigger_value={"data": click})
 
 
+def _tick(at, column, cid, value, kind=None):
+    """Tick or untick a checkbox of the course table ('Bắt buộc' or 'Ghim')."""
+    table = _table(at)
+    rows = table[(table["Mã HP"] == cid) & table[column].notna()]
+    if kind:
+        rows = rows[rows["Loại"] == kind]
+    proto = next(d for d in at.dataframe if "Mã lớp" in d.value).proto
+    edits = {"edited_rows": {str(int(rows.index[0])): {column: value}}, "added_rows": [], "deleted_rows": []}
+    return _send(at, id=proto.id, string_value=json.dumps(edits))
+
+
 def _grid_html(at):
     return _component(at, "timetable_grid")[1]["html"]
 
@@ -123,7 +134,7 @@ def test_solve_shows_one_valid_schedule(solved):
 
 
 def test_no_penalty_settings_or_scores(solved):
-    assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ"]
+    assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ", "Giờ bận"]
     assert [m.label for m in solved.metric] == ["Tín chỉ", "Số ngày lên trường"]
 
 
@@ -137,12 +148,12 @@ def test_credit_range_is_what_hust_allows(picked):
 
 def test_optional_courses_are_in_the_schedule_and_unmarked(picked):
     for cid in COURSES[1:]:
-        picked.toggle(key=f"req::{cid}").set_value(False).run()
+        _tick(picked, "Bắt buộc", cid, False)
     picked.slider(key="credits").set_value((8, 20)).run()
     picked.button(key="solve").click().run()
     assert _in_schedule(picked) == COURSES
     table = _table(picked)
-    assert set(table[table["required"] == "*"]["Mã HP"]) == {"SSH1121"}
+    assert set(table[table["Bắt buộc"] == True]["Mã HP"]) == {"SSH1121"}  # noqa: E712
 
 
 def test_table_buttons(solved):
@@ -154,7 +165,8 @@ def test_table_buttons(solved):
 
 def test_table_columns_and_credits(solved):
     table = _table(solved)
-    assert list(table.columns)[3:] == ["Mã HP", "Tên HP", "TC", "Mã lớp", "Loại", "Thứ", "Giờ", "Phòng",
+    assert list(table.columns)[:4] == ["pencil", "button", "Bắt buộc", "Ghim"]
+    assert list(table.columns)[4:] == ["Mã HP", "Tên HP", "TC", "Mã lớp", "Loại", "Thứ", "Giờ", "Phòng",
                                        "Tuần", "Ghi chú"]
     assert list(table[table["Mã HP"] == "PH1120E"]["TC"]) == ["3", "-", "-"]  # LT, BT, TN
 
@@ -199,34 +211,58 @@ def test_clashing_classes_come_last_and_are_an_error_when_picked(solved):
     assert not solved.error and 'class="status"' not in _grid_html(solved)
 
 
-def test_pinned_class_is_marked_and_listed_after_the_current_one(picked):
-    pin = picked.multiselect(key="pin::SSH1121").options[-1].split(" ")[0]
-    picked.multiselect(key="pin::SSH1121").set_value([pin]).run()
-    picked.slider(key="credits").set_value((8, 20)).run()
-    picked.button(key="solve").click().run()
-    other = next(c for c, label in _choices(picked, "SSH1121") if c != pin)
-    _switch(picked, "SSH1121", other)
-    choices = _choices(picked, "SSH1121")
-    assert [c for c, _ in choices[:2]] == [other, pin]
-    assert ["Đã ghim" in label for _, label in choices[:3]] == [False, True, False]
+def test_adding_a_course_fits_it_in_at_once():
+    at = _app()
+    _add(at, "SSH1121")
+    assert _in_schedule(at) == ["SSH1121"] and len(_codes(at)) == 1
+    assert not at.error and not at.warning  # too few credits only counts once solved
 
 
-def test_removing_a_required_course_warns_and_plus_brings_it_back(solved):
-    before = _codes(solved)
+def test_pin_keeps_a_class_when_solving_and_follows_a_switch(solved):
+    current, other = (c for c, _ in _choices(solved, "SSH1121")[:2])
+    _tick(solved, "Ghim", "SSH1121", True, kind="BT")
+    assert solved.session_state["pin::SSH1121"] == [current]
+    _switch(solved, "SSH1121", other)
+    assert solved.session_state["pin::SSH1121"] == [other]
+    solved.button(key="solve").click().run()
+    assert other in _codes(solved)
+    choices = _choices(solved, "SSH1121")
+    assert choices[0][0] == other and "Đã ghim" in choices[0][1] and "Đã ghim" not in choices[1][1]
+
+
+def test_pins_are_on_registered_classes_only(solved):
+    table = _table(solved)
+    assert set(table[table["Ghim"].notna()]["Loại"]) == {"BT", "TN", "LT+BT"}
+
+
+def test_x_removes_the_course(solved):
     _click(solved, "button", "IT2030")
-    assert "Thiếu môn bắt buộc: IT2030" in _warnings(solved)
-    assert "Không đủ tín chỉ tối thiểu để đăng ký: 5/8" in _errors(solved)
+    assert solved.session_state.courses == ["SSH1121", "PH1120E"]
     assert _in_schedule(solved) == ["SSH1121", "PH1120E"]
-    _click(solved, "button", "IT2030")
-    assert not solved.exception and not solved.error and not solved.warning
-    assert _codes(solved) == before
+    assert "Không đủ tín chỉ tối thiểu để đăng ký: 5/8" in _errors(solved)
+    assert "IT2030" not in _warnings(solved)
+
+
+def test_optional_course_left_out_has_a_plus(picked):
+    _add(picked, "MI1131E")
+    for cid in ("IT2030", "MI1131E"):
+        _tick(picked, "Bắt buộc", cid, False)
+    picked.slider(key="credits").set_value((8, 8)).run()
+    picked.button(key="solve").click().run()
+    table = _table(picked)
+    out = table[table["Mã lớp"].isna()]
+    assert len(out) == 1 and out["pencil"].iloc[0] == ":material/add:"
+    left_out = out["Mã HP"].iloc[0]
+    _click(picked, "pencil", left_out)
+    assert left_out in _in_schedule(picked)
+    assert "Nhiều hơn số tín chỉ đã chọn: 11/8" in _warnings(picked)
 
 
 def test_removing_everything(solved):
     for cid in COURSES:
         _click(solved, "button", cid)
     assert not solved.exception and not _codes(solved)
-    assert "0/8" in _errors(solved)
+    assert solved.session_state.courses == [] and not [d for d in solved.dataframe if "Mã lớp" in d.value]
 
 
 def test_credits_outside_the_chosen_range_are_only_a_warning(picked):
@@ -265,10 +301,11 @@ def test_edited_schedule_survives_a_shared_link(solved):
     assert _in_schedule(restored) == ["SSH1121", "IT2030"]
 
 
-def test_changed_inputs_drop_the_old_schedule_from_the_link(solved):
+def test_changing_settings_keeps_the_schedule(solved):
+    before = _codes(solved)
     solved.slider(key="credits").set_value((9, 20)).run()
-    assert any("bấm **Xếp lịch**" in i.value for i in solved.info)
-    assert not _codes(_app(_token(solved)))
+    assert _codes(solved) == before and "Ít hơn số tín chỉ đã chọn: 8/9" in _warnings(solved)
+    assert _codes(_app(_token(solved))) == before
 
 
 def test_class_missing_from_a_shared_schedule_warns():
@@ -305,17 +342,16 @@ def test_infeasible_explains_credit_minimum(picked):
 
 def test_state_survives_a_shared_link(picked):
     picked.slider(key="credits").set_value((9, 18)).run()
-    picked.toggle(key="req::PH1120E").set_value(False).run()
+    _tick(picked, "Bắt buộc", "PH1120E", False)
     restored = _app(_token(picked))
     assert restored.session_state.courses == COURSES
     assert restored.slider(key="credits").value == (9, 18)
-    assert restored.toggle(key="req::PH1120E").value is False
+    assert restored.session_state["req::PH1120E"] is False
+    assert _codes(restored) == _codes(picked)
 
 
-def test_required_toggle_is_outside_the_expander(picked):
-    boxes = [e for e in picked.expander if any(c in e.label for c in COURSES)]
-    assert len(boxes) == len(picked.toggle) == len(COURSES)
-    assert not any(len(box.toggle) for box in boxes)
+def test_no_course_panels(picked):
+    assert not picked.expander and not picked.toggle and not picked.multiselect
 
 
 def test_search_box_only_adds(picked):
@@ -326,27 +362,12 @@ def test_search_box_only_adds(picked):
 
 
 def test_x_removes_a_course_and_its_settings(picked):
-    picked.toggle(key="req::PH1120E").set_value(False).run()
-    picked.button(key="rm::PH1120E").click().run()
+    _tick(picked, "Bắt buộc", "PH1120E", False)
+    _click(picked, "button", "PH1120E")
     assert not picked.exception
     assert picked.session_state.courses == ["SSH1121", "IT2030"]
     _add(picked, "PH1120E")
-    assert picked.toggle(key="req::PH1120E").value is True
-
-
-def test_pin_badge_names_the_class_and_keeps_the_panel_label(picked):
-    labels = [e.label for e in picked.expander]
-    ids = [o.split(" ")[0] for o in picked.multiselect(key="pin::SSH1121").options]
-
-    def badges():
-        return [m.value for m in picked.markdown if "push_pin" in m.value]
-
-    assert badges() == []
-    picked.multiselect(key="pin::SSH1121").set_value(ids[:1]).run()
-    assert len(badges()) == 1 and ids[0] in badges()[0] and "+" not in badges()[0]
-    picked.multiselect(key="pin::SSH1121").set_value(ids[:2]).run()
-    assert f"{ids[0]} +1" in badges()[0]
-    assert [e.label for e in picked.expander] == labels  # a new label would close the panel
+    assert picked.session_state["req::PH1120E"] is True
 
 
 def test_bad_link_falls_back_to_defaults():
@@ -361,7 +382,7 @@ def test_pin_missing_after_timetable_update_warns():
     at = _app(token)
     assert not at.exception
     assert any("999999" in w.value for w in at.warning)
-    assert at.multiselect(key="pin::SSH1121").value == []
+    assert at.session_state["pin::SSH1121"] == []
 
 
 def test_closed_class_is_usable_with_a_warning():
