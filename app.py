@@ -17,7 +17,7 @@ import pandas as pd
 import streamlit as st
 
 from schedule_alloc import catalog, editing, render, selection, solver, timetable
-from schedule_alloc.fmt import describe_meetings, format_weeks, mins_to_time
+from schedule_alloc.fmt import describe_meetings, format_day, format_weeks, mins_to_time, weekly_meetings
 from schedule_alloc.models import MAX_CREDITS, MIN_CREDITS, Conflict, Schedule, Timetable
 from schedule_alloc.validation import describe, is_error, schedule_issues
 from schedule_alloc.webstate import CoursePick, UIState, decode, encode
@@ -380,44 +380,51 @@ def class_dialog(cid, kind):
 
 
 def table_rows():
-    """One row per class, then one per course that was left out: (course, class or None)."""
+    """One row per weekly meeting of each class, then one per course that was left
+    out: (course, class or None, meeting or None, whether it is the class's first row)."""
     chosen = {c.course.course_id: editing.chosen_sections(c.course, res["chosen"]) for c in res["courses"]}
-    return ([(c, s) for c in res["courses"] for s in chosen[c.course.course_id]]
-            + [(c, None) for c in res["courses"] if not chosen[c.course.course_id]])
+    rows = [(c, s, m, i == 0) for c in res["courses"] for s in chosen[c.course.course_id]
+            for i, m in enumerate(weekly_meetings(s.intervals) or [None])]
+    return rows + [(c, None, None, True) for c in res["courses"] if not chosen[c.course.course_id]]
 
 
 def table_pencil():
-    crs, sec = res["rows"][ss.table_pencil.row]
+    crs, sec, _, _ = res["rows"][ss.table_pencil.row]
     ss.dialog = (crs.course.course_id, editing.kind_of(crs.course, sec))
 
 
 def table_button():
-    crs, sec = res["rows"][ss.table_button.row]
+    crs, sec, _, _ = res["rows"][ss.table_button.row]
     (take_out if sec else put_back)(crs.course.course_id)
 
 
 def schedule_table():
     # Kept for the callbacks: a click reports the number of the row.
     res["rows"] = table_rows()
-    rows, seen = [], set()
-    for crs, sec in res["rows"]:
+    rows, seen, credited = [], set(), set()
+    for crs, sec, meeting, first_row in res["rows"]:
         course = crs.course
         choices = {editing.kind_of(course, g[0]): len(g) for g in editing.picks(course)}
         # The buttons are on the class that gets registered, not on its lecture.
-        pickable = sec is not None and any(sec in g for g in editing.picks(course))
+        pickable = first_row and sec is not None and any(sec in g for g in editing.picks(course))
         first = pickable and course.course_id not in seen
         if pickable:
             seen.add(course.course_id)
+        repeat = "-" if not first_row else None  # another meeting of the class above
+        day, start, end, room, weeks = meeting or (None,) * 5
         rows.append({
             "pencil": ":material/edit:" if pickable and choices[editing.kind_of(course, sec)] > 1 else None,
             "button": ":material/add:" if sec is None else ":material/close:" if first else None,
             "required": "*" if crs.required else "",
             "Mã HP": course.course_id, "Tên HP": course.name,
-            "Mã lớp": sec and sec.class_id, "Loại": sec and sec.type,
-            "Lịch": sec and describe_meetings(sec.intervals),
-            "Tuần": sec and format_weeks(w for iv in sec.intervals for w in iv.weeks),
-            "Ghi chú": sec and sec.note,
+            "TC": "-" if course.course_id in credited else str(course.credits),
+            "Mã lớp": repeat or (sec and sec.class_id), "Loại": repeat or (sec and sec.type),
+            "Thứ": day and format_day(day),
+            "Giờ": day and f"{mins_to_time(start)}-{mins_to_time(end)}",
+            "Phòng": room, "Tuần": weeks and format_weeks(weeks),
+            "Ghi chú": repeat or (sec and sec.note),
         })
+        credited.add(course.course_id)
     button = st.column_config.ButtonColumn
     st.dataframe(
         pd.DataFrame(rows).style.map(lambda _: "color: #d00000; font-weight: bold", subset=["required"]),
@@ -426,6 +433,9 @@ def schedule_table():
             "pencil": button("", key="table_pencil", on_click=table_pencil, type="tertiary", width=40, pinned=True),
             "button": button("", key="table_button", on_click=table_button, type="tertiary", width=40, pinned=True),
             "required": st.column_config.TextColumn("", width=20, alignment="right"),
+            "TC": st.column_config.TextColumn(width=40, alignment="center"),
+            "Thứ": st.column_config.TextColumn(width=50),
+            "Phòng": st.column_config.TextColumn(width=130),
         },
     )
 
