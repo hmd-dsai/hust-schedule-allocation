@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import os
 import re
+from dataclasses import dataclass
 from datetime import date, time
 from urllib.parse import quote
 
@@ -18,12 +19,12 @@ import streamlit as st
 
 from schedule_alloc import catalog, editing, render, selection, solver, timetable
 from schedule_alloc.fmt import describe_meetings, format_day, format_weeks, mins_to_time, weekly_meetings
-from schedule_alloc.models import MAX_CREDITS, MIN_CREDITS, Conflict, Schedule, Timetable
+from schedule_alloc.models import (
+    LT, MAX_CREDITS, MIN_CREDITS, Conflict, Course, CourseRequest, Schedule, Section, Timetable,
+)
 from schedule_alloc.validation import describe, is_error, schedule_issues
 from schedule_alloc.webstate import CoursePick, UIState, decode, encode
 
-HEADER_HEIGHT = 42  # px, a closed st.expander: keeps what's beside it level with the title
-SIDE_WIDTH = 270     # px, the required toggle + pin badge + remove button
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
 UPLOAD = "__upload__"
 CONTACT = "hoangminhduc.als@gmail.com"
@@ -113,7 +114,7 @@ if "seeded" not in st.session_state:
 ss = st.session_state
 
 
-# --- sidebar: semester + credits ---------------------------------------------
+# --- sidebar: semester, credits, blocked times ---------------------------------
 
 with st.sidebar:
     st.header("Kỳ học")
@@ -146,8 +147,18 @@ with st.sidebar:
     st.header("Tín chỉ")
     st.slider("Tổng tín chỉ", MIN_CREDITS, MAX_CREDITS, key="credits")
 
+    st.header("Giờ bận")
+    blocked_df = st.data_editor(
+        ss.blocked_init, key="blocked_editor", num_rows="dynamic", hide_index=True,
+        column_config={
+            "Ngày": st.column_config.SelectboxColumn(options=list(DAY_LABELS.values()), required=True),
+            "Từ": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
+            "Đến": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
+        },
+    )
 
-# --- main: courses ---------------------------------------------------------------------
+
+# --- main ---------------------------------------------------------------------------
 
 st.title("Xếp lịch học HUST")
 
@@ -160,30 +171,89 @@ for issue in tt.issues:
     if issue.course_id is None:  # about the file as a whole
         warn(f"TKB {tt.semester}: {describe(issue, 'vi')}")
 
-course_ids = sorted(tt.courses)
-missing = [c for c in ss.courses if c not in tt.courses]
+missing = [c for c in ss.courses if c not in tt.courses or not tt.courses[c].sections]
 if missing:
     warn(f"Không có trong TKB {tt.semester}, đã bỏ: {', '.join(missing)}")
-    ss.courses = [c for c in ss.courses if c in tt.courses]
+    ss.courses = [c for c in ss.courses if c not in missing]
+
+if ss.get("chosen_for") != tt.semester:  # another timetable: its classes are different
+    ss.chosen, ss.solved, ss.chosen_for = (), False, tt.semester
+
+for cid in ss.courses:
+    ss.setdefault(f"req::{cid}", True)
+    valid = {s.class_id for s in tt.courses[cid].sections}
+    pins = ss.setdefault(f"pin::{cid}", [])
+    gone = [p for p in pins if p not in valid]
+    if gone:
+        # e.g. a shared link from before the timetable was updated
+        reasons = {"cancelled": "đã bị huỷ", "bad_time": "có thời gian không hợp lệ"}
+        out = tt.excluded(cid)
+        for p in gone:
+            why = reasons.get(out.get(p), "không còn trong TKB này")
+            warn(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
+        ss[f"pin::{cid}"] = [p for p in pins if p in valid]
+
+
+def requests() -> list:
+    return [CourseRequest(c, ss[f"req::{c}"], tuple(ss[f"pin::{c}"])) for c in ss.courses]
+
+
+def selected():
+    """The courses as the solver and the editing functions see them, from the
+    current choices. Callbacks run before the page, so they call this too."""
+    return selection.select(tt, requests())[0]
+
+
+def edited() -> None:
+    """After any change by hand: the last solve's message and the timetable's
+    open choice no longer apply."""
+    ss.solve_note = None
+    ss.choosing = None
 
 
 def add_course():
-    if ss.add and ss.add not in ss.courses:
-        ss.courses = [*ss.courses, ss.add]
-    ss.add = None
+    cid, ss.add = ss.add, None
+    if not cid or cid in ss.courses:
+        return
+    ss.courses = [*ss.courses, cid]
+    ss[f"req::{cid}"], ss[f"pin::{cid}"] = True, []
+    ss.chosen = editing.add(selected(), ss.chosen, cid)
+    edited()
 
 
 def remove_course(cid):
+    ss.chosen = editing.remove(selected(), ss.chosen, cid)
     ss.courses = [c for c in ss.courses if c != cid]
     for prefix in ("req", "pin"):  # so adding it again starts fresh
         ss.pop(f"{prefix}::{cid}", None)
+    edited()
 
 
-st.selectbox(
-    "Thêm môn", [c for c in course_ids if c not in ss.courses], key="add", index=None,
-    on_change=add_course, placeholder="Gõ mã hoặc tên môn...",
-    format_func=lambda cid: f"{cid} — {tt.courses[cid].name} ({tt.courses[cid].credits} TC)",
-)
+def put_in(cid):
+    ss.chosen = editing.add(selected(), ss.chosen, cid)
+    edited()
+
+
+def pick_class(cid, class_id):
+    courses = selected()
+    course = tt.courses[cid]
+    group = next(g for g in editing.picks(course) if any(s.class_id == class_id for s in g))
+    pins = ss[f"pin::{cid}"]
+    if set(pins) & {s.class_id for s in group if s.class_id in ss.chosen}:
+        # The pin follows the class it was on.
+        ss[f"pin::{cid}"] = [p for p in pins if p not in {s.class_id for s in group}] + [class_id]
+    ss.chosen = editing.switch(courses, ss.chosen, cid, class_id)
+    edited()
+
+
+course_ids = [c for c in sorted(tt.courses) if tt.courses[c].sections and c not in ss.courses]
+with st.container(horizontal=True, vertical_alignment="bottom"):
+    st.selectbox(
+        "Thêm môn", course_ids, key="add", index=None, on_change=add_course,
+        placeholder="Gõ mã hoặc tên môn...", width="stretch",
+        format_func=lambda cid: f"{cid} — {tt.courses[cid].name} ({tt.courses[cid].credits} TC)",
+    )
+    solve_clicked = st.button("Xếp lịch", key="solve", type="primary", disabled=not ss.courses)
 
 
 def section_label(course, class_id):
@@ -198,56 +268,6 @@ def section_label(course, class_id):
         parts.append(sec.note)
     return " · ".join(parts)
 
-
-for cid in ss.courses:
-    course = tt.courses[cid]
-    ss.setdefault(f"req::{cid}", True)
-    valid = {s.class_id for s in course.sections}
-    pins = ss.get(f"pin::{cid}", [])
-    gone = [p for p in pins if p not in valid]
-    if gone:
-        # e.g. a shared link from before the timetable was updated
-        reasons = {"cancelled": "đã bị huỷ", "bad_time": "có thời gian không hợp lệ"}
-        out = tt.excluded(cid)
-        for p in gone:
-            why = reasons.get(out.get(p), "không còn trong TKB này")
-            warn(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
-    ss[f"pin::{cid}"] = [p for p in pins if p in valid]
-    pins = ss[f"pin::{cid}"]
-    # Pins and the toggle sit beside the expander so they show without opening the
-    # course. The label must not change with them: a new label closes the expander.
-    title = f"**{cid}** — {course.name} · {course.credits} TC"
-    row = st.container(horizontal=True)
-    details = row.container(width="stretch")
-    side = row.container(horizontal=True, width=SIDE_WIDTH, height=HEADER_HEIGHT,
-                         border=False, vertical_alignment="center")
-    side.toggle("Bắt buộc", key=f"req::{cid}", width="content")
-    if pins:
-        more = f" +{len(pins) - 1}" if len(pins) > 1 else ""
-        side.badge(pins[0] + more, icon=":material/push_pin:", color="primary")
-    side.space("stretch")  # so the X buttons line up with or without a pin
-    side.button("", key=f"rm::{cid}", icon=":material/close:", type="tertiary",
-                on_click=remove_course, args=(cid,))
-    with details.expander(title, key=f"box::{cid}"):
-        st.multiselect(
-            "Ghim lớp (tùy chọn)", [s.class_id for s in course.sections], key=f"pin::{cid}",
-            format_func=lambda x, c=course: section_label(c, x),
-            placeholder="Để trống = xét mọi lớp", select_all=False,
-            help="Chỉ xếp vào các lớp đã ghim, ví dụ để học cùng bạn. Ghim lớp BT sẽ tự giữ lớp LT đi kèm.",
-        )
-        for issue in tt.issues:
-            if issue.course_id == cid and issue.code in ("cancelled", "bad_time", "foreign_lecture"):
-                st.caption(describe(issue, "vi"))
-
-with st.expander("Giờ bận"):
-    blocked_df = st.data_editor(
-        ss.blocked_init, key="blocked_editor", num_rows="dynamic", hide_index=True,
-        column_config={
-            "Ngày": st.column_config.SelectboxColumn(options=list(DAY_LABELS.values()), required=True),
-            "Từ": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
-            "Đến": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
-        },
-    )
 
 blocked = []
 for row in blocked_df.itertuples(index=False):
@@ -268,7 +288,7 @@ state = UIState(
     min_credits=ss.credits[0], max_credits=ss.credits[1],
     blocked=blocked,
 )
-inputs = encode(state)
+courses, sel_warnings = selection.select(tt, state.requests())
 
 
 # --- solve ----------------------------------------------------------------------------
@@ -288,77 +308,48 @@ def describe_conflict(c: Conflict) -> str:
     return c.kind
 
 
-def set_result(courses, chosen, warnings=(), conflicts=()):
-    ss.result = {"inputs": inputs, "tt": tt, "anchor": anchor, "courses": courses,
-                 "constraints": state.constraints(), "chosen": chosen,
-                 "removed": {},  # course -> the classes it had, for adding it back
-                 "pins": {p for c in state.courses for p in c.pinned},
-                 "choosing": None,  # (course, kind) being changed on the timetable
-                 "warnings": warnings, "conflicts": conflicts}
-
-
 if ss.restore:  # a schedule from the link
-    try:
-        courses, sel_warnings = selection.select(tt, state.requests())
-        chosen = editing.arrange(courses, ss.restore)
-        warnings = [describe(w, "vi") for w in sel_warnings]
-        gone = [c for c in ss.restore if c not in chosen]
-        if gone:
-            warnings.append(f"Không còn trong TKB này, đã bỏ khỏi lịch: {', '.join(gone)}")
-        set_result(courses, chosen, warnings)
-    except selection.SelectionError:
-        pass  # solving explains what is wrong
+    ss.chosen = editing.arrange(courses, ss.restore)
+    gone = [c for c in ss.restore if c not in ss.chosen]
+    if gone:
+        warn(f"Không còn trong TKB này, đã bỏ khỏi lịch: {', '.join(gone)}")
+    ss.solved = bool(ss.chosen)
     ss.restore = []
 
-if st.button("Xếp lịch", key="solve", type="primary", disabled=not ss.courses):
+if solve_clicked:
+    edited()
     try:
-        courses, sel_warnings = selection.select(tt, state.requests())
         with st.spinner("Đang tìm lịch..."):
             result = solver.solve(courses, state.constraints(), max_time=MAX_TIME_PER_ROUND)
-        set_result(courses, result.schedule and result.schedule.class_ids,
-                   [describe(w, "vi") for w in sel_warnings + result.warnings],
-                   [describe_conflict(c) for c in result.conflicts])
-    except (selection.SelectionError, solver.InfeasibleInput) as e:
-        ss.result = None
-        fail(describe(e.issue, "vi") if e.issue else str(e))
+        if result.schedule:
+            ss.chosen, ss.solved = result.schedule.class_ids, True
+            ss.solve_note = {"warnings": [describe(w, "vi") for w in result.warnings]}
+        else:
+            ss.solve_note = {"conflicts": [describe_conflict(c) for c in result.conflicts]}
+    except solver.InfeasibleInput as e:
+        ss.solve_note = {"error": describe(e.issue, "vi")}
 
 
 # --- current state -> URL -----------------------------------------------------------
 
-res = ss.get("result")
-if res and res["chosen"] and res["inputs"] == inputs:
-    # A lecture is left out: it comes back with its BT.
-    state.chosen = render.registration_codes(Schedule(res["chosen"]), res["courses"])
+chosen = ss.chosen
+# A lecture is left out: it comes back with its BT.
+state.chosen = render.registration_codes(Schedule(chosen), courses)
 token = encode(state)
 if st.query_params.get("s") != token:
     st.query_params["s"] = token
 
 
-# --- the schedule ---------------------------------------------------------------------
-
-def pick_class(cid, class_id):
-    res["chosen"] = editing.switch(res["courses"], res["chosen"], cid, class_id)
-    res["choosing"] = None
-
-
-def take_out(cid):
-    res["removed"][cid] = res["chosen"]
-    res["chosen"] = editing.remove(res["courses"], res["chosen"], cid)
-    res["choosing"] = None
-
-
-def put_back(cid):
-    res["chosen"] = editing.add(res["courses"], res["chosen"], cid, res["removed"].get(cid, ()))
-    res["choosing"] = None
-
+# --- the course table -------------------------------------------------------------------
 
 def class_options(cid, kind):
-    return editing.options(res["courses"], res["chosen"], cid, kind, res["constraints"], res["pins"])
+    pins = {p for c in ss.courses for p in ss[f"pin::{c}"]}
+    return editing.options(selected(), ss.chosen, cid, kind, state.constraints(), pins)
 
 
 @st.dialog("Đổi lớp", width="large")
 def class_dialog(cid, kind):
-    course = next(c.course for c in res["courses"] if c.course.course_id == cid)
+    course = tt.courses[cid]
     by_id = {o.section.class_id: o for o in class_options(cid, kind)}
 
     def label(class_id):
@@ -379,60 +370,98 @@ def class_dialog(cid, kind):
         st.rerun()  # closes the dialog
 
 
-def table_rows():
-    """One row per weekly meeting of each class, then one per course that was left
-    out: (course, class or None, meeting or None, whether it is the class's first row)."""
-    chosen = {c.course.course_id: editing.chosen_sections(c.course, res["chosen"]) for c in res["courses"]}
-    rows = [(c, s, m, i == 0) for c in res["courses"] for s in chosen[c.course.course_id]
-            for i, m in enumerate(weekly_meetings(s.intervals) or [None])]
-    return rows + [(c, None, None, True) for c in res["courses"] if not chosen[c.course.course_id]]
+@dataclass(frozen=True)
+class Row:
+    """A row of the course table: one weekly meeting of a chosen class, or a
+    course with nothing chosen (sec None)."""
+    course: Course
+    sec: Section | None = None
+    meeting: tuple | None = None
+    first_meeting: bool = True   # the class's first row: its code, buttons, pin
+    first_of_course: bool = False  # where the course's × and Bắt buộc are
+
+
+def table_rows() -> list[Row]:
+    """The chosen classes of each course, then the courses left out."""
+    rows, empty = [], []
+    for crs in courses:
+        course = crs.course
+        picked = editing.chosen_sections(course, chosen)
+        if not picked:
+            empty.append(Row(course, first_of_course=True))
+            continue
+        main = [s for s in picked if any(s in g for g in editing.picks(course))]
+        for sec in picked:
+            for i, m in enumerate(weekly_meetings(sec.intervals) or [None]):
+                # The course's buttons are on the class that gets registered, not on its lecture.
+                rows.append(Row(course, sec, m, i == 0, i == 0 and sec in main[:1]))
+    return rows + empty
 
 
 def table_pencil():
-    crs, sec, _, _ = res["rows"][ss.table_pencil.row]
-    ss.dialog = (crs.course.course_id, editing.kind_of(crs.course, sec))
+    row = ss.table_rows[ss.table_pencil.row]
+    if row.sec is None:
+        put_in(row.course.course_id)
+    else:
+        ss.dialog = (row.course.course_id, editing.kind_of(row.course, row.sec))
 
 
 def table_button():
-    crs, sec, _, _ = res["rows"][ss.table_button.row]
-    (take_out if sec else put_back)(crs.course.course_id)
+    remove_course(ss.table_rows[ss.table_button.row].course.course_id)
 
 
-def schedule_table():
-    # Kept for the callbacks: a click reports the number of the row.
-    res["rows"] = table_rows()
-    rows, seen, credited = [], set(), set()
-    for crs, sec, meeting, first_row in res["rows"]:
-        course = crs.course
+def table_edit():
+    edits = ss[f"table_{ss.table_v}"]["edited_rows"]
+    for n, change in edits.items():
+        row = ss.table_rows[int(n)]
+        cid = row.course.course_id
+        if "Bắt buộc" in change and row.first_of_course:
+            ss[f"req::{cid}"] = bool(change["Bắt buộc"])
+        if "Ghim" in change and row.sec is not None and row.first_meeting and row.sec.type != LT:
+            pins = [p for p in ss[f"pin::{cid}"] if p != row.sec.class_id]
+            ss[f"pin::{cid}"] = pins + [row.sec.class_id] if change["Ghim"] else pins
+    # A new key, or the editor would apply these edits again to the next table.
+    ss.table_v += 1
+    edited()
+
+
+def course_table():
+    ss.table_rows = table_rows()  # for the callbacks: a click reports the number of the row
+    ss.setdefault("table_v", 0)
+    rows, credited = [], set()
+    for row in ss.table_rows:
+        course, sec, cid = row.course, row.sec, row.course.course_id
         choices = {editing.kind_of(course, g[0]): len(g) for g in editing.picks(course)}
-        # The buttons are on the class that gets registered, not on its lecture.
-        pickable = first_row and sec is not None and any(sec in g for g in editing.picks(course))
-        first = pickable and course.course_id not in seen
-        if pickable:
-            seen.add(course.course_id)
-        repeat = "-" if not first_row else None  # another meeting of the class above
-        day, start, end, room, weeks = meeting or (None,) * 5
+        pickable = row.first_meeting and sec is not None and any(sec in g for g in editing.picks(course))
+        pinnable = row.first_meeting and sec is not None and sec.type != LT
+        repeat = None if row.first_meeting else "-"  # another meeting of the class above
+        day, start, end, room, weeks = row.meeting or (None,) * 5
         rows.append({
-            "pencil": ":material/edit:" if pickable and choices[editing.kind_of(course, sec)] > 1 else None,
-            "button": ":material/add:" if sec is None else ":material/close:" if first else None,
-            "required": "*" if crs.required else "",
-            "Mã HP": course.course_id, "Tên HP": course.name,
-            "TC": "-" if course.course_id in credited else str(course.credits),
+            "pencil": ":material/add:" if sec is None
+            else ":material/edit:" if pickable and choices[editing.kind_of(course, sec)] > 1 else None,
+            "button": ":material/close:" if row.first_of_course else None,
+            "Bắt buộc": ss[f"req::{cid}"] if row.first_of_course else None,
+            "Ghim": sec.class_id in ss[f"pin::{cid}"] if pinnable else None,
+            "Mã HP": cid, "Tên HP": course.name,
+            "TC": "-" if cid in credited else str(course.credits),
             "Mã lớp": repeat or (sec and sec.class_id), "Loại": repeat or (sec and sec.type),
             "Thứ": day and format_day(day),
             "Giờ": day and f"{mins_to_time(start)}-{mins_to_time(end)}",
             "Phòng": room, "Tuần": weeks and format_weeks(weeks),
             "Ghi chú": repeat or (sec and sec.note),
         })
-        credited.add(course.course_id)
+        credited.add(cid)
+    df = pd.DataFrame(rows)
     button = st.column_config.ButtonColumn
-    st.dataframe(
-        pd.DataFrame(rows).style.map(lambda _: "color: #d00000; font-weight: bold", subset=["required"]),
-        hide_index=True, width="stretch", height="content", placeholder="", key="table",
+    st.data_editor(
+        df, hide_index=True, width="stretch", height="content", placeholder="",
+        key=f"table_{ss.table_v}", on_change=table_edit,
+        disabled=[c for c in df.columns if c not in ("Bắt buộc", "Ghim")],
         column_config={
             "pencil": button("", key="table_pencil", on_click=table_pencil, type="tertiary", width=40, pinned=True),
             "button": button("", key="table_button", on_click=table_button, type="tertiary", width=40, pinned=True),
-            "required": st.column_config.TextColumn("", width=20, alignment="right"),
+            "Bắt buộc": st.column_config.CheckboxColumn(width=100),
+            "Ghim": st.column_config.CheckboxColumn(width=75),
             "TC": st.column_config.TextColumn(width=40, alignment="center"),
             "Thứ": st.column_config.TextColumn(width=50),
             "Phòng": st.column_config.TextColumn(width=130),
@@ -446,13 +475,13 @@ def grid_action():
         return
     act, cid = action["act"], action.get("course")
     if act == "edit":
-        res["choosing"] = (cid, action["kind"])
+        ss.choosing = (cid, action["kind"])
     elif act == "cancel":
-        res["choosing"] = None
+        ss.choosing = None
     elif act == "switch":
         pick_class(cid, action["id"])
     elif act == "remove":
-        take_out(cid)
+        remove_course(cid)
 
 
 # Streamlit's own copy button only shows on hover, at the far right, and in English.
@@ -515,52 +544,49 @@ export default function ({ data, parentElement, setTriggerValue }) {
 """)
 
 
-if not res:
-    stop()
-
-if res["inputs"] != inputs:
-    st.info("Bạn đã thay đổi lựa chọn - bấm **Xếp lịch** để cập nhật kết quả.")
-
-if res["chosen"] is None:
-    for w in res["warnings"]:
-        warn(w)
-    if res["conflicts"]:
+note = ss.get("solve_note") or {}
+for w in note.get("warnings", []):
+    warn(w)
+if note.get("error"):
+    fail(note["error"])
+if note.get("conflicts") is not None:
+    if note["conflicts"]:
         fail("Không có lịch nào thỏa mãn đồng thời các điều kiện sau. "
              "Bỏ hoặc nới lỏng ít nhất một trong số đó:\n\n"
-             + "\n".join(f"- {c}" for c in res["conflicts"]))
+             + "\n".join(f"- {c}" for c in note["conflicts"]))
     else:
         fail("Không tìm được lịch nào (hết thời gian tìm kiếm). Thử bớt môn hoặc nới điều kiện.")
+
+if not ss.courses:
     stop()
 
 if ss.get("dialog"):
     class_dialog(*ss.pop("dialog"))
 
-courses, chosen = res["courses"], res["chosen"]
 sched = Schedule(chosen)
-
-st.subheader("Lịch học")
-issues = editing.problems(courses, chosen, res["constraints"]) + schedule_issues(sched, courses)
+issues = editing.problems(courses, chosen, state.constraints()) + schedule_issues(sched, courses)
+if not ss.solved:  # still adding courses: too few credits is expected
+    issues = [i for i in issues if i.code not in ("too_few_credits", "credits_low")]
 errors = [describe(i, "vi") for i in issues if is_error(i)]
-warnings = [describe(i, "vi") for i in issues if not is_error(i)] + res["warnings"]
+warnings = [describe(i, "vi") for i in issues + sel_warnings if not is_error(i)]
 if errors:
     fail("  \n".join(map(plain, errors)))
 if warnings:
     warn("  \n".join(map(plain, warnings)))
 
-m1, m2 = st.columns(2)
-m1.metric("Tín chỉ", editing.total_credits(courses, chosen))
-m2.metric("Số ngày lên trường", len({iv.dotw for c in courses for s in editing.chosen_sections(c.course, chosen)
-                                     for iv in s.intervals}))
-
-codes = render.registration_codes(sched, courses)
-if codes:
+if chosen:
+    m1, m2 = st.columns(2)
+    m1.metric("Tín chỉ", editing.total_credits(courses, chosen))
+    m2.metric("Số ngày lên trường", len({iv.dotw for c in courses for s in editing.chosen_sections(c.course, chosen)
+                                         for iv in s.intervals}))
     st.markdown("**Mã lớp để đăng ký**")
-    copy_box(key="codes", data={"text": ", ".join(codes)})
+    copy_box(key="codes", data={"text": ", ".join(state.chosen)})
 
-schedule_table()
+course_table()
 
-choosing = res["choosing"] and render.Choosing(*res["choosing"], class_options(*res["choosing"]))
-g = render.grid(sched, courses, res["tt"].semester, res["anchor"], errors, warnings, editable=True, choosing=choosing)
-timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
+if chosen:
+    choosing = ss.get("choosing") and render.Choosing(*ss.choosing, class_options(*ss.choosing))
+    g = render.grid(sched, courses, tt.semester, anchor, errors, warnings, editable=True, choosing=choosing)
+    timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
 
 footer()
