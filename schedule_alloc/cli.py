@@ -130,7 +130,8 @@ def main(argv=None) -> int:
 
     try:
         tt = timetable.load(cfg["paths"]["data"], expect_semester=cfg.get("semester") and str(cfg["semester"]))
-        courses, warnings = selection.select(tt, selection.load_requests(cfg["paths"]["course"]))
+        requests = selection.load_requests(cfg["paths"]["course"])
+        courses, warnings = selection.select(tt, requests)
         result = solver.solve(courses, constraints)
     except (ValueError, FileNotFoundError) as e:
         logger.error(str(e))
@@ -149,7 +150,8 @@ def main(argv=None) -> int:
     with open(os.path.join(out_dir, "schedule.md"), "w", encoding="utf-8") as f:
         f.write(render.to_markdown(result.schedule, courses, tt.semester))
     with open(os.path.join(out_dir, "schedule.html"), "w", encoding="utf-8") as f:
-        f.write(render.to_html(result.schedule, courses, tt.semester, week_1_start))
+        pinned = {p for r in requests for p in r.pinned_class_ids}
+        f.write(render.to_html(result.schedule, courses, tt.semester, week_1_start, pinned))
     logger.info(f"Wrote the schedule to {out_dir}/schedule.(md|html)")
     return 0
 

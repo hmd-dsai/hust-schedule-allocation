@@ -86,7 +86,7 @@ def _send(at, **event):
 
 
 def _click(at, button, cid, kind=None):
-    """Press a button of the course table: 'pencil' or 'button' (x / +)."""
+    """Press a button of the course table: 'pencil', 'button' (x / +), 'Bắt buộc' or 'Ghim'."""
     table = _table(at)
     rows = table[(table["Mã HP"] == cid) & table[button].notna()]
     if kind:
@@ -96,15 +96,20 @@ def _click(at, button, cid, kind=None):
     return _send(at, id=proto.button_click_widgets[button], string_trigger_value={"data": click})
 
 
-def _tick(at, column, cid, value, kind=None):
-    """Tick or untick a checkbox of the course table ('Bắt buộc' or 'Ghim')."""
+def _ticked(at, column, cid, kind=None):
+    """Whether a tick of the course table ('Bắt buộc' or 'Ghim') is on."""
     table = _table(at)
     rows = table[(table["Mã HP"] == cid) & table[column].notna()]
     if kind:
         rows = rows[rows["Loại"] == kind]
-    proto = next(d for d in at.dataframe if "Mã lớp" in d.value).proto
-    edits = {"edited_rows": {str(int(rows.index[0])): {column: value}}, "added_rows": [], "deleted_rows": []}
-    return _send(at, id=proto.id, string_value=json.dumps(edits))
+    return rows[column].iloc[0] != ":material/check_box_outline_blank:"
+
+
+def _tick(at, column, cid, value, kind=None):
+    """Tick or untick a tick of the course table: a button that toggles."""
+    if _ticked(at, column, cid, kind) != value:
+        _click(at, column, cid, kind)
+    assert _ticked(at, column, cid, kind) == value
 
 
 def _grid_html(at):
@@ -153,7 +158,7 @@ def test_optional_courses_are_in_the_schedule_and_unmarked(picked):
     picked.button(key="solve").click().run()
     assert _in_schedule(picked) == COURSES
     table = _table(picked)
-    assert set(table[table["Bắt buộc"] == True]["Mã HP"]) == {"SSH1121"}  # noqa: E712
+    assert set(table[table["Bắt buộc"] == ":material/emergency:"]["Mã HP"]) == {"SSH1121"}
 
 
 def test_table_buttons(solved):
@@ -222,12 +227,23 @@ def test_pin_keeps_a_class_when_solving_and_follows_a_switch(solved):
     current, other = (c for c, _ in _choices(solved, "SSH1121")[:2])
     _tick(solved, "Ghim", "SSH1121", True, kind="BT")
     assert solved.session_state["pin::SSH1121"] == [current]
+    assert set(re.findall(r'class="class-block[^"]* pinned".*?<b>(\d+)</b>', _grid_html(solved), re.S)) == {current}
     _switch(solved, "SSH1121", other)
     assert solved.session_state["pin::SSH1121"] == [other]
     solved.button(key="solve").click().run()
     assert other in _codes(solved)
     choices = _choices(solved, "SSH1121")
     assert choices[0][0] == other and "Đã ghim" in choices[0][1] and "Đã ghim" not in choices[1][1]
+
+
+def test_pin_from_the_timetable(solved):
+    table = _table(solved)
+    class_id = table[(table["Mã HP"] == "SSH1121") & (table["Loại"] == "BT")]["Mã lớp"].iloc[0]
+    _grid_action(solved, act="pin", course="SSH1121", id=class_id)
+    assert solved.session_state["pin::SSH1121"] == [class_id] and _ticked(solved, "Ghim", "SSH1121", "BT")
+    assert f'data-id="{class_id}" title="Bỏ ghim"' in _grid_html(solved)
+    _grid_action(solved, act="pin", course="SSH1121", id=class_id)
+    assert solved.session_state["pin::SSH1121"] == []
 
 
 def test_pins_are_on_registered_classes_only(solved):
