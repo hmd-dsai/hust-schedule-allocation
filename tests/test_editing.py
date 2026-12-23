@@ -30,6 +30,13 @@ def test_switching_brings_the_right_lecture_and_keeps_the_lab():
     assert editing.switch(COURSES, START, "A", "T2") == ("L1", "E1", "T2", "B1")
 
 
+def test_hours_per_week_averages_over_the_weeks_with_class():
+    half = _course("H", _sec("H1", 2, 7, 10, weeks=(4, 5)))  # 3 h, in weeks 4-5 only
+    assert editing.hours_per_week([A, half], ("L1", "E1", "T1")) == 6  # 3 classes x 2 h, weeks 1-3
+    assert editing.hours_per_week([A, half], ("L1", "E1", "T1", "H1")) == (3 * 2 * 3 + 3 * 2) / 5
+    assert editing.hours_per_week([A], ()) == 0
+
+
 def test_lectures_are_not_a_choice():
     assert [[s.class_id for s in g] for g in editing.picks(A.course)] == [["E1", "E2"], ["T1", "T2"]]
 

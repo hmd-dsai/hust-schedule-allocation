@@ -178,6 +178,15 @@ def total_credits(courses: list[SelectedCourse], class_ids) -> int:
     return sum(c.course.credits for c in courses if chosen_sections(c.course, class_ids))
 
 
+def hours_per_week(courses: list[SelectedCourse], class_ids) -> float:
+    """Hours of class in an average week, counting only the weeks with any:
+    the term has breaks, and some classes only run part of it."""
+    meetings = [iv for c in courses for s in chosen_sections(c.course, class_ids) for iv in s.intervals]
+    weeks = {w for iv in meetings for w in iv.weeks}
+    minutes = sum((iv.day_end - iv.day_start) * len(iv.weeks) for iv in meetings)
+    return minutes / 60 / len(weeks) if weeks else 0.0
+
+
 def problems(courses: list[SelectedCourse], class_ids, constraints: Constraints) -> list[Issue]:
     """Every rule the schedule breaks; empty for a schedule from the solver."""
     issues = [Issue("missing_required", c.course.course_id, detail=c.course.name) for c in courses
