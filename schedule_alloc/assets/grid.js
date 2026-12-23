@@ -98,13 +98,25 @@ function setupTimetable(root, weeks, state, send) {
     showIssues(!!state.issuesOpen);
   }
 
-  // --- Escape closes what is open, else stops choosing another class
+  // --- keys: Escape closes what is open, else stops choosing another class;
+  // ← → go to the week before / after, V switches the view. Not while typing,
+  // nor when something else used the key (the course table's arrows).
   const closeMenus = () => all('.menu').forEach((m) => { m.hidden = true; });
   const onKey = (e) => {
-    if (e.key !== 'Escape') return;
-    if (!picker.hidden) showPicker(false);
-    else if (all('.menu').some((m) => !m.hidden)) closeMenus();
-    else if (send && $('.editing-bar')) send({ act: 'cancel' });
+    if (e.key === 'Escape') {
+      if (!picker.hidden) showPicker(false);
+      else if (all('.menu').some((m) => !m.hidden)) closeMenus();
+      else if (send && $('.editing-bar')) send({ act: 'cancel' });
+      return;
+    }
+    const target = e.composedPath()[0];
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey
+        || (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="grid"]'))) return;
+    if (e.key.toLowerCase() === 'v') showView(!state.allWeeks);
+    else if (!state.allWeeks && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      showWeek(state.week + (e.key === 'ArrowLeft' ? -1 : 1));
+    } else return;
+    e.preventDefault();
   };
   document.addEventListener('keydown', onKey);
   const cleanup = () => document.removeEventListener('keydown', onKey);
