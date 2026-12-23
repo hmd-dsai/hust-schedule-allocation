@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .catalog import week_start
 from .editing import LAB, Clash, Option, chosen_sections, clashes, kind_of, picks, total_credits
-from .fmt import format_weeks, mins_to_time
+from .fmt import format_day, format_weeks, mins_to_time
 from .models import LT, Course, Interval, Schedule, Section, SelectedCourse
 from .validation import describe, schedule_issues
 
@@ -94,6 +94,9 @@ def _icon(path: str) -> str:
 
 _PENCIL = _icon("M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0"
                 "l-1.83 1.83 3.75 3.75 1.83-1.83z")
+_CHEVRON = _icon("M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z")
+_LEFT = _icon("M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z")
+_RIGHT = _icon("M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z")
 _CLOSE = _icon("M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z")
 _ERROR = _icon("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z")
 _WARNING = _icon("M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z")
@@ -145,23 +148,31 @@ def _data(**values) -> str:
 
 
 def _tag(class_id: str, info: _Row, iv: Interval, grid_start: int, color: str, found: list[Clash],
-         tools: str = "", current: bool = False) -> str:
+         tools: str = "", current: bool = False, lane: tuple[int, int] | None = None) -> str:
     """One class on the grid, most useful line for registration first: short
     classes only have room for the top lines. A lecture's code is muted, since
-    it's the attached BT's code that gets registered (see registration_codes)."""
+    it's the attached BT's code that gets registered (see registration_codes).
+    With `lane`, it's the Cả kỳ view's tag: always shown, with its weeks."""
     e = html.escape
     times = f"{mins_to_time(iv.day_start)}-{mins_to_time(iv.day_end)}"
     kind = info.type or ""
     short = " short" if iv.day_end - iv.day_start <= 60 else ""
     lecture = " lecture" if info.type == LT else ""
     lanes = _clash_lanes(class_id, iv, found)
+    weeks = f"tuần {format_weeks(iv.weeks)}"
     tooltip = f"{class_id} {kind}\n{info.course_name}\n{info.course_id} · {times}\n{iv.room}"
+    if lane:
+        view, tooltip = f' all{" clash" if lanes else ""}', f"{tooltip}\n{weeks}"
+        style, data = f" --lane: {lane[0]}; --lanes: {lane[1]};", ""
+    else:
+        view, style = "", ""
+        data = _data(weeks=list(iv.weeks), **({"clash": lanes} if lanes else {}))
     return (
-        f'<div class="class-block{short}{" current" if current else ""}" '
-        f'style="{_box(iv.day_start, iv.day_end, grid_start)} background-color: {color};"'
-        f'{_data(weeks=list(iv.weeks), **({"clash": lanes} if lanes else {}))}'
-        f'{" tabindex=0" if tools else ""} title="{e(tooltip)}"><div class="lines">'
+        f'<div class="class-block{short}{view}{" current" if current else ""}" '
+        f'style="{_box(iv.day_start, iv.day_end, grid_start)} background-color: {color};{style}"'
+        f'{data}{" tabindex=0" if tools else ""} title="{e(tooltip)}"><div class="lines">'
         f'<span class="code{lecture}"><b>{e(class_id)}</b> {e(kind)}</span>'
+        + (f'<span class="detail weeks">{weeks.replace(",", ",<wbr>")}</span>' if lane else "") +
         f'<span class="name">{e(info.course_name)}</span>'
         f'<span class="detail">{e(info.course_id)} · {times}</span>'
         f'<span class="detail">{e(iv.room)}</span></div>{tools}</div>'
@@ -218,21 +229,45 @@ def _slots(choosing: Choosing) -> dict[int, dict[tuple[int, int], list[_Entry]]]
     return {d: {t: list(entries.values()) for t, entries in slots.items()} for d, slots in days.items()}
 
 
-def _lanes(times: list[tuple[int, int]]) -> dict[tuple[int, int], tuple[int, int]]:
-    """Places overlapping times side by side: time -> (lane, number of lanes)."""
-    placed, group, end = {}, [], -1
+def _lane_list(times: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Places overlapping times side by side: (lane, number of lanes) for each
+    time, in order. Equal times keep their order, left to right."""
+    placed, group, end = [(0, 1)] * len(times), [], -1
     def close():
         n = 1 + max((lane for _, lane in group), default=0)
-        placed.update({t: (lane, n) for t, lane in group})
-    for t in sorted(times):
-        if t[0] >= end:
+        for i, lane in group:
+            placed[i] = (lane, n)
+    for i in sorted(range(len(times)), key=lambda i: times[i]):
+        start, stop = times[i]
+        if start >= end:
             close()
             group = []
-        busy = {lane for other, lane in group if other[1] > t[0]}
-        group.append((t, next(i for i in range(len(group) + 1) if i not in busy)))
-        end = max(end, t[1])
+        busy = {lane for j, lane in group if times[j][1] > start}
+        group.append((i, next(k for k in range(len(group) + 1) if k not in busy)))
+        end = max(end, stop)
     close()
     return placed
+
+
+def _lanes(times: list[tuple[int, int]]) -> dict[tuple[int, int], tuple[int, int]]:
+    """time -> (lane, number of lanes), for different times."""
+    return dict(zip(times, _lane_list(times)))
+
+
+def _whole_term(chosen: list[tuple[Course, Section]], day: int) -> list[tuple[Course, Section, Interval]]:
+    """The day's classes for the Cả kỳ view: each class once per time, with all
+    its weeks (and rooms), in time order, earliest weeks first."""
+    merged: dict[tuple[str, int, int], tuple[Course, Section, list[Interval]]] = {}
+    for course, sec in chosen:
+        for iv in sec.intervals:
+            if iv.dotw == day:
+                merged.setdefault((sec.class_id, iv.day_start, iv.day_end), (course, sec, []))[2].append(iv)
+    out = []
+    for (_, start, end), (course, sec, ivs) in merged.items():
+        rooms = list(dict.fromkeys(iv.room for iv in ivs if iv.room))
+        weeks = tuple(sorted({w for iv in ivs for w in iv.weeks}))
+        out.append((course, sec, Interval(day, start, end, " / ".join(rooms), weeks)))
+    return sorted(out, key=lambda x: (x[2].day_start, x[2].day_end, x[2].weeks))
 
 
 def _placeholders(choosing: Choosing, day: int, slots: dict, grid_start: int, grid_end: int, color: str) -> list[str]:
@@ -285,6 +320,45 @@ def _placeholders(choosing: Choosing, day: int, slots: dict, grid_start: int, gr
     return out
 
 
+def _picker(min_week: int, max_week: int, week_1_start: date | None, busy: set[tuple[int, int]]) -> str:
+    """The calendar the week label opens, a month at a time: a row per week, to
+    jump to it, and a dot on the days with classes. Months are shown whole, the
+    weeks outside the term greyed out. A week across two months has a row in
+    each, with the other month's days greyed. Without dates it is one page of
+    the term's weeks."""
+    lo, hi, first, last = min_week, max_week, None, None
+    if week_1_start:
+        first = week_start(min_week, week_1_start).replace(day=1)
+        end = week_start(max_week, week_1_start) + timedelta(days=6)
+        last = (end.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        lo, hi = ((d - week_1_start).days // 7 + 1 for d in (first, last))
+    pages: dict[tuple[int, int] | None, list[str]] = {}
+    for w in range(lo, hi + 1):
+        dates = [week_start(w, week_1_start) + timedelta(days=i) for i in range(7)] if week_1_start else [None] * 7
+        months = dict.fromkeys((day.year, day.month) if day else None for day in dates if not day or first <= day <= last)
+        for part in months:
+            cells = []
+            for d, day in zip(range(2, 9), dates):
+                other = " other" if day and (day.year, day.month) != part else ""
+                dot = " busy" if (w, d) in busy else ""
+                when = f' data-date="{day.isoformat()}"' if day else ""
+                cells.append(f'<span class="day{other}{dot}"{when}><span>{day.day if day else ""}</span></span>')
+            row = f'<span class="num">{w if w > 0 else ""}</span>{"".join(cells)}'
+            pages.setdefault(part, []).append(
+                f'<button class="picker-row" data-week="{w}">{row}</button>' if min_week <= w <= max_week
+                else f'<div class="picker-row off">{row}</div>')
+    head = "".join(f"<span>{format_day(d)}</span>" for d in range(2, 9))
+    arrows = ""
+    if len(pages) > 1:
+        arrows = (f'<div class="picker-top"><button class="picker-prev" aria-label="Tháng trước">{_LEFT}</button>'
+                  f'<span class="picker-title"></span>'
+                  f'<button class="picker-next" aria-label="Tháng sau">{_RIGHT}</button></div>')
+    return (f'<div class="picker" hidden>{arrows}<div class="picker-row picker-head"><span>Tuần</span>{head}</div>'
+            + "".join(f'<div class="picker-page"{_data(title=f"Tháng {m[1]}/{m[0]}") if m else ""}>{"".join(rows)}</div>'
+                      for m, rows in pages.items())
+            + "</div>")
+
+
 @dataclass(frozen=True)
 class Grid:
     """The timetable's HTML and the weeks it can show, for setupTimetable()."""
@@ -295,15 +369,15 @@ class Grid:
 def grid(
     schedule: Schedule,
     courses: list[SelectedCourse],
-    semester: str = "?",
     week_1_start: date | None = None,
     errors: list[str] = (),
     warnings: list[str] = (),
     editable: bool = False,
     choosing: Choosing | None = None,
+    semester: str = "",
 ) -> Grid:
-    """Weekly timetable with Prev/Next week buttons. All text from the timetable
-    file is escaped. With `editable`, classes get a pencil and an X; with
+    """Weekly timetable with Prev/Next week buttons, or every week at once (Cả
+    kỳ). All text from the timetable file is escaped. With `editable`, classes get a pencil and an X; with
     `choosing`, the alternatives for one choice are shown as empty tags."""
     e = html.escape
     lookup = _lookup(courses)
@@ -314,6 +388,8 @@ def grid(
 
     all_weeks = [w for c in courses for s in c.course.sections for iv in s.intervals for w in iv.weeks]
     min_week, max_week = (min(all_weeks), max(all_weeks)) if all_weeks else (1, 1)
+
+    busy = {(w, iv.dotw) for _, s in chosen for iv in s.intervals for w in iv.weeks}
 
     status = ""
     if errors or warnings:
@@ -330,11 +406,13 @@ def grid(
                    f'<button{_data(act="cancel")}>Hủy</button></div>')
     out = [f'''<div class="timetable{" choosing" if choosing else ""}">
 <div class="bar">
-<span class="semester-tag">Kỳ {e(semester)}</span>
-<button class="btn prev">&#8592; Trước</button>
-<span class="week"></span>
-<button class="btn next">Sau &#8594;</button>
-{status}{editing}</div>
+<div class="view" role="group"><button class="view-all">Cả kỳ</button><button class="view-week">Theo tuần</button></div>
+{f'<span class="term">Kỳ {e(semester)}</span>' if semester else ""}
+<div class="nav"><button class="btn prev" title="Tuần trước" aria-label="Tuần trước">&#8592;</button>
+<button class="week" aria-haspopup="true"><span class="week-label"></span>{_CHEVRON}</button>
+<button class="btn next" title="Tuần sau" aria-label="Tuần sau">&#8594;</button>
+{_picker(min_week, max_week, week_1_start, busy)}</div>
+<div class="side">{status}</div>{editing}</div>
 <div class="schedule-wrapper">''']
 
     intervals = [iv for _, s in chosen for iv in s.intervals]
@@ -344,7 +422,8 @@ def grid(
     days = range(2, 9 if any(iv.dotw == 8 for iv in intervals) else 8)
     out.append(f'<div class="grid" style="grid-template-columns: 60px repeat({len(days)}, 1fr);">'
                '<div class="header-cell">Giờ</div>')
-    out.extend(f'<div class="header-cell">{DAY_NAMES[d]}</div>' for d in days)
+    out.extend(f'<div class="header-cell">{DAY_NAMES[d]}<span class="date" data-day="{d - 2}"></span></div>'
+               for d in days)
 
     out.append(f'<div class="time-col" style="height: {(end - start) * PX_PER_MIN:g}px;">')
     hours = [(h * 60 - start) * PX_PER_MIN for h in range(start // 60 + 1, -(-end // 60))]
@@ -357,18 +436,22 @@ def grid(
         for a, b in _closed_times(end):  # first, so a class running through the break covers it
             out.append(f'<div class="closed" style="{_box(a, b, start)}"></div>')
         out.extend(f'<div class="hour-line" style="top: {top:g}px;"></div>' for top in hours)
-        for course, sec in chosen:
+        def tag(course, sec, iv, lane=None):
             cid = course.course_id
             current = choosing is not None and (cid, kind_of(course, sec)) == (choosing.course_id, choosing.kind)
-            out.extend(_tag(sec.class_id, lookup[sec.class_id], iv, start, color_of[cid], found,
-                            _tools(course, sec) if editable else "", current)
-                       for iv in sec.intervals if iv.dotw == d)
+            return _tag(sec.class_id, lookup[sec.class_id], iv, start, color_of[cid], found,
+                        _tools(course, sec) if editable else "", current, lane)
+        out.extend(tag(course, sec, iv) for course, sec in chosen for iv in sec.intervals if iv.dotw == d)
+        term = _whole_term(chosen, d)
+        out.extend(tag(*x, lane) for x, lane in zip(term, _lane_list([(iv.day_start, iv.day_end) for *_, iv in term])))
         if d in slots:
             out.extend(_placeholders(choosing, d, slots[d], start, end, color_of[choosing.course_id]))
         out.append("</div>")
     out.append("</div></div></div>")
+    dates = {w: [f"{week_start(w, week_1_start) + timedelta(days=i):%d/%m}" for i in range(7)]
+             for w in range(min_week, max_week + 1)} if week_1_start else {}
     return Grid("\n".join(out), {
-        "min": min_week, "max": max_week, "labels": week_labels(min_week, max_week, week_1_start)})
+        "min": min_week, "max": max_week, "labels": week_labels(min_week, max_week, week_1_start), "dates": dates})
 
 
 def to_html(
@@ -378,7 +461,7 @@ def to_html(
     week_1_start: date | None = None,
 ) -> str:
     """The timetable as a self-contained, read-only web page."""
-    g = grid(schedule, courses, semester, week_1_start)
+    g = grid(schedule, courses, week_1_start, semester=semester)
     return f"""<!DOCTYPE html>
 <html>
 <head>
