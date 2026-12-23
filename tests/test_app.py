@@ -422,3 +422,41 @@ def test_broken_published_file_shows_an_error(tmp_path, monkeypatch):
     at = _app()
     assert not at.exception
     assert "thiếu cột" in at.error[0].value
+
+
+def test_shortcuts_are_only_in_their_dialog(picked):
+    picked.button(key="shortcuts").click().run()
+    text = "\n".join(m.value for m in picked.markdown)
+    assert "Hoàn tác" in text and "`Ctrl` `Z`" in text
+
+
+def test_undo_and_redo(solved):
+    codes = _codes(solved)
+    _tick(solved, "Ghim", "SSH1121", True, kind="BT")
+    _click(solved, "button", "IT2030")
+    assert solved.session_state.courses == ["SSH1121", "PH1120E"]
+    solved.button(key="undo").click().run()
+    assert solved.session_state.courses == COURSES and _codes(solved) == codes
+    assert solved.session_state["pin::SSH1121"]  # the pin stays: it was an earlier change
+    solved.button(key="undo").click().run()
+    assert solved.session_state["pin::SSH1121"] == []
+    solved.button(key="redo").click().run()
+    solved.button(key="redo").click().run()
+    assert solved.session_state.courses == ["SSH1121", "PH1120E"] and solved.session_state["pin::SSH1121"]
+    assert solved.button(key="redo").disabled
+
+
+def test_solving_can_be_undone():
+    at = _app()
+    assert at.button(key="undo").disabled and at.button(key="redo").disabled
+    for cid in COURSES:
+        _add(at, cid)
+    _tick(at, "Bắt buộc", "IT2030", False)
+    before = _codes(at)
+    at.slider(key="credits").set_value((8, 20)).run()
+    at.button(key="solve").click().run()
+    assert not at.button(key="undo").disabled  # in the same run as the solve
+    at.button(key="undo").click().run()
+    assert _codes(at) == before and not at.session_state.solved
+    at.button(key="undo").click().run()  # the tick
+    assert at.session_state["req::IT2030"]

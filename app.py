@@ -7,6 +7,7 @@ a friend. The core logic is in schedule_alloc/; this file is only the UI.
 """
 from __future__ import annotations
 
+import functools
 import io
 import os
 import re
@@ -26,6 +27,7 @@ from schedule_alloc.validation import describe, is_error, schedule_issues
 from schedule_alloc.webstate import CoursePick, UIState, decode, encode
 
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
+HISTORY = 50  # changes that can be undone
 UPLOAD = "__upload__"
 CONTACT = "hoangminhduc.als@gmail.com"
 DAY_LABELS = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ nhật"}
@@ -51,11 +53,64 @@ def plain(text: str) -> str:
     return re.sub(r"([\\`*_$\[\]~<>#|]|:(?=[a-z]))", r"\\\1", text)
 
 
+# Keys for the whole page, listed in shortcuts_dialog (the timetable's own are
+# in grid.js). Not while typing, where they belong to the text, except Ctrl/⌘+Enter.
+# Streamlit's own button shortcuts fire while typing too, and write the key on
+# the button.
+page_keys = st.components.v2.component("page_keys", html="", js="""
+export default function () {
+  const onKey = (e) => {
+    const target = e.composedPath()[0];
+    const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+    const click = (q) => { e.preventDefault(); document.querySelector(q)?.click(); };
+    if (e.altKey) return;
+    if (mod && key === 'enter') return click('.st-key-solve button');
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]')) return;
+    if (key === '?') click('.st-key-shortcuts button');
+    else if (mod && key === 'z') click(e.shiftKey ? '.st-key-redo button' : '.st-key-undo button');
+    else if (e.ctrlKey && !e.shiftKey && key === 'y') click('.st-key-redo button');
+    else if (key === '/' && !mod) {
+      e.preventDefault();
+      document.querySelector('.st-key-add input')?.focus();
+    }
+  };
+  // Esc leaves the course search, which closes its list too. Caught first and
+  // stopped there: the search would keep the focus, and the timetable would
+  // take the same Esc to stop switching a class.
+  const onEscape = (e) => {
+    const target = e.composedPath()[0];
+    if (e.key !== 'Escape' || !(target instanceof Element) || !target.closest('.st-key-add')) return;
+    e.stopPropagation();
+    target.blur();
+  };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keydown', onEscape, true);
+  return () => {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', onEscape, true);
+  };
+}
+""")
+
+
+@st.dialog("Phím tắt")
+def shortcuts_dialog() -> None:
+    mod = "⌘" if "Macintosh" in st.context.headers.get("User-Agent", "") else "Ctrl"
+    keys = [("/", "Tìm môn để thêm"), (f"{mod} Enter", "Xếp lịch"), (f"{mod} Z", "Hoàn tác"),
+            (f"{mod} Shift Z", "Làm lại"), ("V", "Đổi Cả kỳ / Theo tuần"), ("← →", "Tuần trước / tuần sau"),
+            ("Esc", "Rời ô tìm môn, đóng menu, hủy đổi lớp"), ("?", "Mở bảng này")]
+    st.markdown("| | |\n|---|---|\n" + "\n".join(
+        f"| {' '.join(f'`{k}`' for k in combo.split())} | {what} |" for combo, what in keys))
+
+
 def footer() -> None:
     st.divider()
     with st.container(horizontal=True, horizontal_alignment="center"):
         st.link_button(f"Góp ý, báo lỗi: {CONTACT}", f"mailto:{CONTACT}?subject={quote('Xếp lịch học HUST')}",
                        icon=":material/mail:", type="tertiary")
+        if st.button("Phím tắt", key="shortcuts", icon=":material/keyboard:", type="tertiary"):
+            shortcuts_dialog()
+    page_keys(key="page_keys")
 
 
 def stop() -> None:
@@ -182,6 +237,7 @@ if missing:
 
 if ss.get("chosen_for") != tt.semester:  # another timetable: its classes are different
     ss.chosen, ss.solved, ss.chosen_for = (), False, tt.semester
+    ss.undo_stack, ss.redo_stack = [], []
 
 for cid in ss.courses:
     ss.setdefault(f"req::{cid}", True)
@@ -215,6 +271,51 @@ def edited() -> None:
     ss.choosing = None
 
 
+# --- undo / redo: of the courses and the schedule, not of the sidebar's settings
+
+def snapshot() -> tuple:
+    return (tuple(ss.courses), tuple((ss[f"req::{c}"], tuple(ss[f"pin::{c}"])) for c in ss.courses),
+            tuple(ss.chosen), ss.solved)
+
+
+def restore(snap: tuple) -> None:
+    courses, choices, ss.chosen, ss.solved = snap
+    for cid in ss.courses:
+        for prefix in ("req", "pin"):
+            ss.pop(f"{prefix}::{cid}", None)
+    ss.courses = list(courses)
+    for cid, (required, pins) in zip(courses, choices):
+        ss[f"req::{cid}"], ss[f"pin::{cid}"] = required, list(pins)
+    edited()
+
+
+def record(before: tuple) -> None:
+    """Remembers the state before a change, if anything changed."""
+    if snapshot() != before:
+        ss.undo_stack, ss.redo_stack = [*ss.undo_stack, before][-HISTORY:], []
+
+
+def undoable(change):
+    @functools.wraps(change)
+    def run(*args):
+        before = snapshot()
+        change(*args)
+        record(before)
+    return run
+
+
+def undo():
+    ss.redo_stack = [*ss.redo_stack, snapshot()]
+    restore(ss.undo_stack.pop())
+
+
+def redo():
+    ss.undo_stack = [*ss.undo_stack, snapshot()]
+    restore(ss.redo_stack.pop())
+
+
+@undoable
+
 def add_course():
     cid, ss.add = ss.add, None
     if not cid or cid in ss.courses:
@@ -225,6 +326,7 @@ def add_course():
     edited()
 
 
+@undoable
 def remove_course(cid):
     ss.chosen = editing.remove(selected(), ss.chosen, cid)
     ss.courses = [c for c in ss.courses if c != cid]
@@ -233,17 +335,20 @@ def remove_course(cid):
     edited()
 
 
+@undoable
 def put_in(cid):
     ss.chosen = editing.add(selected(), ss.chosen, cid)
     edited()
 
 
+@undoable
 def toggle_pin(cid, class_id):
     pins = ss[f"pin::{cid}"]
     ss[f"pin::{cid}"] = [p for p in pins if p != class_id] if class_id in pins else [*pins, class_id]
     edited()
 
 
+@undoable
 def pick_class(cid, class_id):
     courses = selected()
     course = tt.courses[cid]
@@ -263,6 +368,7 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
         placeholder="Gõ mã hoặc tên môn...", width="stretch",
         format_func=lambda cid: f"{cid} — {tt.courses[cid].name} ({tt.courses[cid].credits} TC)",
     )
+    history = st.container(horizontal=True, width="content", gap="xxsmall")  # filled once the page has solved
     solve_clicked = st.button("Xếp lịch", key="solve", type="primary", disabled=not ss.courses)
 
 
@@ -327,6 +433,7 @@ if ss.restore:  # a schedule from the link
     ss.restore = []
 
 if solve_clicked:
+    before = snapshot()
     edited()
     try:
         with st.spinner("Đang tìm lịch..."):
@@ -338,6 +445,13 @@ if solve_clicked:
             ss.solve_note = {"conflicts": [describe_conflict(c) for c in result.conflicts]}
     except solver.InfeasibleInput as e:
         ss.solve_note = {"error": describe(e.issue, "vi")}
+    record(before)
+
+with history:
+    st.button("", key="undo", icon=":material/undo:", type="tertiary", help="Hoàn tác", on_click=undo,
+              disabled=not ss.undo_stack)
+    st.button("", key="redo", icon=":material/redo:", type="tertiary", help="Làm lại", on_click=redo,
+              disabled=not ss.redo_stack)
 
 
 # --- current state -> URL -----------------------------------------------------------
@@ -420,6 +534,7 @@ def table_button():
     remove_course(ss.table_rows[ss.table_button.row].course.course_id)
 
 
+@undoable
 def table_required():
     cid = ss.table_rows[ss.table_required.row].course.course_id
     ss[f"req::{cid}"] = not ss[f"req::{cid}"]
