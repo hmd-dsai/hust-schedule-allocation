@@ -140,7 +140,9 @@ def test_solve_shows_one_valid_schedule(solved):
 
 def test_no_penalty_settings_or_scores(solved):
     assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ", "Giờ bận"]
-    assert [m.label for m in solved.metric] == ["Tín chỉ", "Số ngày lên trường"]
+    assert [m.label for m in solved.metric] == ["Tín chỉ", "Số môn", "Số ngày lên trường", "Giờ học / tuần"]
+    assert solved.metric[1].value == str(len(COURSES))
+    assert re.fullmatch(r"\d+(,\d)?", solved.metric[3].value)
 
 
 def test_credit_range_is_what_hust_allows(picked):

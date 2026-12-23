@@ -580,10 +580,13 @@ if warnings:
     warn("  \n".join(map(plain, warnings)))
 
 if chosen:
-    m1, m2 = st.columns(2)
+    picked = [(c, s) for c in courses for s in editing.chosen_sections(c.course, chosen)]
+    hours = f"{editing.hours_per_week(courses, chosen):.1f}".removesuffix(".0").replace(".", ",")
+    m1, m2, m3, m4 = st.columns(4)
     m1.metric("Tín chỉ", editing.total_credits(courses, chosen))
-    m2.metric("Số ngày lên trường", len({iv.dotw for c in courses for s in editing.chosen_sections(c.course, chosen)
-                                         for iv in s.intervals}))
+    m2.metric("Số môn", len({c.course.course_id for c, _ in picked}))
+    m3.metric("Số ngày lên trường", len({iv.dotw for _, s in picked for iv in s.intervals}))
+    m4.metric("Giờ học / tuần", hours)
     st.markdown("**Mã lớp để đăng ký**")
     copy_box(key="codes", data={"text": ", ".join(state.chosen)})
 
