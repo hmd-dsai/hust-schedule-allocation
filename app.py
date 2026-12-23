@@ -586,7 +586,8 @@ course_table()
 
 if chosen:
     choosing = ss.get("choosing") and render.Choosing(*ss.choosing, class_options(*ss.choosing))
-    g = render.grid(sched, courses, tt.semester, anchor, errors, warnings, editable=True, choosing=choosing)
+    g = render.grid(sched, courses, anchor, errors, warnings, editable=True, choosing=choosing,
+                    semester=tt.semester)
     timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
 
 footer()
