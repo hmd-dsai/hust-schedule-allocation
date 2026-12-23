@@ -100,7 +100,17 @@ _RIGHT = _icon("M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z")
 _CLOSE = _icon("M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z")
 _ERROR = _icon("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z")
 _WARNING = _icon("M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z")
-_PIN = _icon("M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z")
+# The pin is slanted, which reads better than upright. Unpin is the pin with a
+# slash, cut out of it by a mask defined once per timetable (_DEFS).
+_PIN_PATH = (f'<path transform="rotate(45 12 12)" d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7'
+             f'l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/>')
+_SLASH = "M3.5 3.5 20.5 20.5"
+_PIN = f'<svg viewBox="0 0 24 24" aria-hidden="true">{_PIN_PATH}</svg>'
+_UNPIN = (f'<svg viewBox="0 0 24 24" aria-hidden="true"><g mask="url(#unpin-gap)">{_PIN_PATH}</g>'
+          f'<path d="{_SLASH}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>')
+_DEFS = ('<svg style="position: absolute; width: 0; height: 0;" aria-hidden="true"><mask id="unpin-gap" '
+         'maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white"/>'
+         f'<path d="{_SLASH}" stroke="black" stroke-width="5"/></mask></svg>')
 
 
 def _day_end(intervals) -> int:
@@ -148,16 +158,14 @@ def _data(**values) -> str:
 
 
 def _tag(class_id: str, info: _Row, iv: Interval, grid_start: int, color: str, found: list[Clash],
-         tools: str = "", current: bool = False, lane: tuple[int, int] | None = None) -> str:
+         tools: str = "", current: bool = False, lane: tuple[int, int] | None = None, pinned: bool = False) -> str:
     """One class on the grid, most useful line for registration first: short
-    classes only have room for the top lines. A lecture's code is muted, since
-    it's the attached BT's code that gets registered (see registration_codes).
-    With `lane`, it's the Cả kỳ view's tag: always shown, with its weeks."""
+    classes only have room for the top lines. With `lane`, it's the Cả kỳ view's tag: always shown, with its weeks. A
+    pinned class has a pin in its corner."""
     e = html.escape
     times = f"{mins_to_time(iv.day_start)}-{mins_to_time(iv.day_end)}"
     kind = info.type or ""
     short = " short" if iv.day_end - iv.day_start <= 60 else ""
-    lecture = " lecture" if info.type == LT else ""
     lanes = _clash_lanes(class_id, iv, found)
     weeks = f"tuần {format_weeks(iv.weeks)}"
     tooltip = f"{class_id} {kind}\n{info.course_name}\n{info.course_id} · {times}\n{iv.room}"
@@ -168,25 +176,33 @@ def _tag(class_id: str, info: _Row, iv: Interval, grid_start: int, color: str, f
         view, style = "", ""
         data = _data(weeks=list(iv.weeks), **({"clash": lanes} if lanes else {}))
     return (
-        f'<div class="class-block{short}{view}{" current" if current else ""}" '
+        f'<div class="class-block{short}{view}{" current" if current else ""}{" pinned" if pinned else ""}" '
         f'style="{_box(iv.day_start, iv.day_end, grid_start)} background-color: {color};{style}"'
         f'{data}{" tabindex=0" if tools else ""} title="{e(tooltip)}"><div class="lines">'
-        f'<span class="code{lecture}"><b>{e(class_id)}</b> {e(kind)}</span>'
+        f'<span class="code"><b>{e(class_id)}</b> {e(kind)}</span>'
         + (f'<span class="detail weeks">{weeks.replace(",", ",<wbr>")}</span>' if lane else "") +
         f'<span class="name">{e(info.course_name)}</span>'
         f'<span class="detail">{e(info.course_id)} · {times}</span>'
-        f'<span class="detail">{e(iv.room)}</span></div>{tools}</div>'
+        f'<span class="detail">{e(iv.room)}</span></div>'
+        + (f'<span class="pin-mark">{_PIN}</span>' if pinned else "") + f'{tools}</div>'
     )
 
 
-def _tools(course: Course, sec: Section) -> str:
-    """The pencil (if there is another class to switch to) and the X of a class."""
+def _tools(course: Course, sec: Section, pinned: bool) -> str:
+    """The pin, the pencil (if there is another class to switch to) and the X
+    of a class. Every class has the pencil and X, since in a week it may be the
+    course's only one shown; a lecture's act on its BT. Only a class that is
+    chosen (not a lecture) can be pinned, as in the course table."""
     kind = kind_of(course, sec)
-    pencil = ""
+    pin = pencil = ""
+    if any(sec in g for g in picks(course)):
+        what = "Bỏ ghim" if pinned else "Ghim"
+        pin = (f'<button{_data(act="pin", course=course.course_id, id=sec.class_id)} '
+               f'title="{what}" aria-label="{what}">{_UNPIN if pinned else _PIN}</button>')
     if any(len(g) > 1 for g in picks(course) if kind_of(course, g[0]) == kind):
         pencil = (f'<button{_data(act="edit", course=course.course_id, kind=kind)} '
                   f'title="Đổi lớp" aria-label="Đổi lớp">{_PENCIL}</button>')
-    return (f'<div class="tools">{pencil}<button{_data(act="remove", course=course.course_id)} '
+    return (f'<div class="tools">{pin}{pencil}<button{_data(act="remove", course=course.course_id)} '
             f'title="Bỏ môn" aria-label="Bỏ môn">{_CLOSE}</button></div>')
 
 
@@ -375,10 +391,12 @@ def grid(
     editable: bool = False,
     choosing: Choosing | None = None,
     semester: str = "",
+    pinned: set[str] | frozenset[str] = frozenset(),
 ) -> Grid:
     """Weekly timetable with Prev/Next week buttons, or every week at once (Cả
     kỳ). All text from the timetable file is escaped. With `editable`, classes get a pencil and an X; with
-    `choosing`, the alternatives for one choice are shown as empty tags."""
+    `choosing`, the alternatives for one choice are shown as empty tags. The
+    `pinned` class IDs get a pin."""
     e = html.escape
     lookup = _lookup(courses)
     color_of = {c.course.course_id: COLORS[i % len(COLORS)] for i, c in enumerate(courses)}
@@ -404,7 +422,7 @@ def grid(
         what = "lớp thí nghiệm" if choosing.kind == LAB else "lớp"
         editing = (f'<div class="editing-bar"><span>Đổi {what} <b>{e(choosing.course_id)}</b></span>'
                    f'<button{_data(act="cancel")}>Hủy</button></div>')
-    out = [f'''<div class="timetable{" choosing" if choosing else ""}">
+    out = [f'''<div class="timetable{" choosing" if choosing else ""}">{_DEFS}
 <div class="bar">
 <div class="view" role="group"><button class="view-all">Cả kỳ</button><button class="view-week">Theo tuần</button></div>
 {f'<span class="term">Kỳ {e(semester)}</span>' if semester else ""}
@@ -440,7 +458,8 @@ def grid(
             cid = course.course_id
             current = choosing is not None and (cid, kind_of(course, sec)) == (choosing.course_id, choosing.kind)
             return _tag(sec.class_id, lookup[sec.class_id], iv, start, color_of[cid], found,
-                        _tools(course, sec) if editable else "", current, lane)
+                        _tools(course, sec, sec.class_id in pinned) if editable else "", current, lane,
+                        sec.class_id in pinned)
         out.extend(tag(course, sec, iv) for course, sec in chosen for iv in sec.intervals if iv.dotw == d)
         term = _whole_term(chosen, d)
         out.extend(tag(*x, lane) for x, lane in zip(term, _lane_list([(iv.day_start, iv.day_end) for *_, iv in term])))
@@ -459,9 +478,10 @@ def to_html(
     courses: list[SelectedCourse],
     semester: str = "?",
     week_1_start: date | None = None,
+    pinned: set[str] | frozenset[str] = frozenset(),
 ) -> str:
     """The timetable as a self-contained, read-only web page."""
-    g = grid(schedule, courses, week_1_start, semester=semester)
+    g = grid(schedule, courses, week_1_start, semester=semester, pinned=pinned)
     return f"""<!DOCTYPE html>
 <html>
 <head>

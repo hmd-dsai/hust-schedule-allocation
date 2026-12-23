@@ -30,8 +30,12 @@ UPLOAD = "__upload__"
 CONTACT = "hoangminhduc.als@gmail.com"
 DAY_LABELS = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ nhật"}
 DAY_BY_LABEL = {v: k for k, v in DAY_LABELS.items()}
+# The table's own checkboxes can't have icons: these are buttons that look like them.
+REQUIRED, PINNED, UNTICKED = ":material/emergency:", ":material/push_pin:", ":material/check_box_outline_blank:"
 
 st.set_page_config(page_title="Xếp lịch học HUST", page_icon=":material/calendar_month:", layout="wide")
+# Slanted like the timetable's pins (in Đổi lớp; the table draws its icons itself and can't).
+st.html('<style>[aria-label="push_pin icon"] { transform: rotate(45deg); }</style>')
 
 
 def warn(text: str) -> None:
@@ -234,6 +238,12 @@ def put_in(cid):
     edited()
 
 
+def toggle_pin(cid, class_id):
+    pins = ss[f"pin::{cid}"]
+    ss[f"pin::{cid}"] = [p for p in pins if p != class_id] if class_id in pins else [*pins, class_id]
+    edited()
+
+
 def pick_class(cid, class_id):
     courses = selected()
     course = tt.courses[cid]
@@ -410,24 +420,19 @@ def table_button():
     remove_course(ss.table_rows[ss.table_button.row].course.course_id)
 
 
-def table_edit():
-    edits = ss[f"table_{ss.table_v}"]["edited_rows"]
-    for n, change in edits.items():
-        row = ss.table_rows[int(n)]
-        cid = row.course.course_id
-        if "Bắt buộc" in change and row.first_of_course:
-            ss[f"req::{cid}"] = bool(change["Bắt buộc"])
-        if "Ghim" in change and row.sec is not None and row.first_meeting and row.sec.type != LT:
-            pins = [p for p in ss[f"pin::{cid}"] if p != row.sec.class_id]
-            ss[f"pin::{cid}"] = pins + [row.sec.class_id] if change["Ghim"] else pins
-    # A new key, or the editor would apply these edits again to the next table.
-    ss.table_v += 1
+def table_required():
+    cid = ss.table_rows[ss.table_required.row].course.course_id
+    ss[f"req::{cid}"] = not ss[f"req::{cid}"]
     edited()
+
+
+def table_pin():
+    row = ss.table_rows[ss.table_pin.row]
+    toggle_pin(row.course.course_id, row.sec.class_id)
 
 
 def course_table():
     ss.table_rows = table_rows()  # for the callbacks: a click reports the number of the row
-    ss.setdefault("table_v", 0)
     rows, credited = [], set()
     for row in ss.table_rows:
         course, sec, cid = row.course, row.sec, row.course.course_id
@@ -440,8 +445,8 @@ def course_table():
             "pencil": ":material/add:" if sec is None
             else ":material/edit:" if pickable and choices[editing.kind_of(course, sec)] > 1 else None,
             "button": ":material/close:" if row.first_of_course else None,
-            "Bắt buộc": ss[f"req::{cid}"] if row.first_of_course else None,
-            "Ghim": sec.class_id in ss[f"pin::{cid}"] if pinnable else None,
+            "Bắt buộc": (REQUIRED if ss[f"req::{cid}"] else UNTICKED) if row.first_of_course else None,
+            "Ghim": (PINNED if sec.class_id in ss[f"pin::{cid}"] else UNTICKED) if pinnable else None,
             "Mã HP": cid, "Tên HP": course.name,
             "TC": "-" if cid in credited else str(course.credits),
             "Mã lớp": repeat or (sec and sec.class_id), "Loại": repeat or (sec and sec.type),
@@ -453,15 +458,13 @@ def course_table():
         credited.add(cid)
     df = pd.DataFrame(rows)
     button = st.column_config.ButtonColumn
-    st.data_editor(
+    st.dataframe(
         df, hide_index=True, width="stretch", height="content", placeholder="",
-        key=f"table_{ss.table_v}", on_change=table_edit,
-        disabled=[c for c in df.columns if c not in ("Bắt buộc", "Ghim")],
         column_config={
             "pencil": button("", key="table_pencil", on_click=table_pencil, type="tertiary", width=40, pinned=True),
             "button": button("", key="table_button", on_click=table_button, type="tertiary", width=40, pinned=True),
-            "Bắt buộc": st.column_config.CheckboxColumn(width=100),
-            "Ghim": st.column_config.CheckboxColumn(width=75),
+            "Bắt buộc": button(key="table_required", on_click=table_required, type="tertiary"),
+            "Ghim": button(key="table_pin", on_click=table_pin, type="tertiary"),
             "TC": st.column_config.TextColumn(width=40, alignment="center"),
             "Thứ": st.column_config.TextColumn(width=50),
             "Phòng": st.column_config.TextColumn(width=130),
@@ -482,6 +485,8 @@ def grid_action():
         pick_class(cid, action["id"])
     elif act == "remove":
         remove_course(cid)
+    elif act == "pin":
+        toggle_pin(cid, action["id"])
 
 
 # Streamlit's own copy button only shows on hover, at the far right, and in English.
@@ -586,8 +591,9 @@ course_table()
 
 if chosen:
     choosing = ss.get("choosing") and render.Choosing(*ss.choosing, class_options(*ss.choosing))
+    pins = {p for c in ss.courses for p in ss[f"pin::{c}"]}
     g = render.grid(sched, courses, anchor, errors, warnings, editable=True, choosing=choosing,
-                    semester=tt.semester)
+                    semester=tt.semester, pinned=pins)
     timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
 
 footer()

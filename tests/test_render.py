@@ -65,10 +65,6 @@ def test_tag_puts_the_class_code_first_and_escapes_text():
     assert "<I>" not in html
 
 
-def test_lecture_code_is_muted():
-    assert 'class="code lecture"' in _html(_iv(2, 500, 600), type="LT")
-    assert 'class="code lecture"' not in _html(_iv(2, 500, 600), type="LT+BT")
-
 
 def test_clashing_classes_are_marked_in_the_weeks_they_clash():
     def course(cid, *intervals):
@@ -121,7 +117,7 @@ def _grid(course_sections, chosen, choosing=None, pinned=(), **kwargs):
     courses = [SelectedCourse(Course(cid, f"Môn {cid}", "", 3, secs), True, secs) for cid, secs in course_sections.items()]
     if choosing:
         choosing = render.Choosing(*choosing, editing.options(courses, chosen, *choosing, Constraints(), pinned))
-    return render.grid(Schedule(chosen), courses, editable=True, choosing=choosing, **kwargs).html
+    return render.grid(Schedule(chosen), courses, editable=True, choosing=choosing, pinned=set(pinned), **kwargs).html
 
 
 def _sec(cid, *intervals, type="LT+BT", attached=None, note=""):
@@ -139,6 +135,24 @@ def test_pencil_only_where_there_is_another_class():
     assert re.findall(r'data-act="edit" data-course="(\w+)"', html) == ["AA"] * 2
     assert re.findall(r'data-act="remove" data-course="(\w+)"', html) == ["AA", "AA", "BB", "BB"]
     assert "<button data-act" not in _html(_iv(2, 500, 600))  # the CLI's file is read-only
+
+
+def test_pinned_classes_have_a_pin():
+    html = _grid({"AA": (_sec("1", _iv(2, 500, 600)),), "BB": (_sec("2", _iv(3, 500, 600)),)}, ("1", "2"), pinned={"2"})
+    pinned = re.findall(r'<div class="class-block[^"]* pinned".*?<b>(\d)</b>', html, re.S)
+    assert pinned == ["2", "2"] and html.count('class="pin-mark"') == 2  # in both views
+    buttons = re.findall(r'data-act="pin" data-course="(\w+)" data-id="(\d)" title="([^"]+)"', html)
+    assert buttons == [("AA", "1", "Ghim")] * 2 + [("BB", "2", "Bỏ ghim")] * 2
+    assert html.count('mask="url(#unpin-gap)"') == 2 and html.count('<mask id="unpin-gap"') == 1
+
+
+def test_a_lecture_has_the_pencil_and_x_but_no_pin():
+    secs = (_sec("L1", _iv(2, 500, 600), type="LT"), _sec("E1", _iv(3, 500, 600), type="BT", attached="L1"),
+            _sec("E2", _iv(4, 500, 600), type="BT", attached="L1"))
+    html = _grid({"AA": secs}, ("L1", "E1"))
+    monday = html.split('<div class="day-col">')[1]  # the lecture's day
+    assert "<b>L1</b>" in monday and set(re.findall(r'data-act="(\w+)"', monday)) == {"edit", "remove"}
+    assert set(re.findall(r'data-act="(\w+)"', html.split('<div class="day-col">')[2])) == {"pin", "edit", "remove"}
 
 
 def test_placeholders_for_every_other_time():
