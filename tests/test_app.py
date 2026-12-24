@@ -346,16 +346,29 @@ def _has_footer(at):
 
 def test_footer_is_on_every_page(picked):
     assert _has_footer(_app()) and _has_footer(picked)
-    picked.button(key="solve").click().run()  # no schedule: 8 credits < 14
+    _block(picked, *[(f"Thứ {d}", "00:00:00.000", "23:55:00.000") for d in range(2, 8)])
+    picked.button(key="solve").click().run()  # no schedule
     assert picked.error and _has_footer(picked)
-    picked.slider(key="credits").set_value((8, 20)).run()
+    _block(picked)  # no blocked times again
     picked.button(key="solve").click().run()
     assert _codes(picked) and _has_footer(picked)
 
 
-def test_infeasible_explains_credit_minimum(picked):
+def test_too_few_credits_still_arranges_the_classes(picked):
+    days = _days(picked)
+    _block(picked, *[(f"Thứ {d[1]}", "00:00:00.000", "23:55:00.000") for d in sorted(days)[:1]])
     picked.button(key="solve").click().run()  # 8 credits < default minimum 14
-    assert "Tối thiểu 14 tín chỉ" in picked.error[0].value
+    assert not picked.exception and not picked.error
+    assert "Ít hơn số tín chỉ đã chọn: 8/14" in _warnings(picked)
+    assert "giờ bận" not in _warnings(picked)
+    assert set(_in_schedule(picked)) == set(COURSES)
+
+
+def test_infeasible_explains_why(picked):
+    _block(picked, *[(f"Thứ {d}", "00:00:00.000", "23:55:00.000") for d in range(2, 8)])
+    picked.button(key="solve").click().run()
+    assert "Không có lịch nào thỏa mãn" in _errors(picked)
+    assert "Giờ bận" in _errors(picked)
 
 
 def test_state_survives_a_shared_link(picked):
@@ -493,3 +506,69 @@ def test_solving_can_be_undone():
     assert _codes(at) == before and not at.session_state.solved
     at.button(key="undo").click().run()  # the tick
     assert at.session_state["req::IT2030"]
+
+
+def _block(at, *rows):
+    """Add rows to Giờ bận as the browser sends them: times as text."""
+    editor = next(d for d in at.sidebar.dataframe if d.proto.id.endswith("-blocked_editor"))
+    edits = {"edited_rows": {}, "deleted_rows": [],
+             "added_rows": [{"Ngày": day, "Từ": start, "Đến": end} for day, start, end in rows]}
+    return _send(at, id=editor.proto.id, string_value=json.dumps(edits))
+
+
+def _blocked(at):
+    from schedule_alloc.webstate import decode
+    return decode(_token(at)).blocked
+
+
+def _days(at):
+    table = _table(at)
+    return set(table["Thứ"].dropna())
+
+
+def test_blocked_time_added_to_an_empty_table(solved):
+    _block(solved, ("Thứ 2", "02:48:00.000", "11:48:00.000"))
+    assert not solved.exception
+    assert _blocked(solved) == [(2, 168, 708)]
+
+
+def test_blocked_time_survives_a_shared_link(solved):
+    _block(solved, ("Thứ 3", "13:00:00.000", "17:30:00.000"))
+    restored = _app(_token(solved))
+    assert not restored.exception
+    assert _blocked(restored) == [(3, 780, 1050)]
+    _block(restored, ("Thứ 4", "07:00:00.000", "09:00:00.000"))  # the table didn't start empty
+    assert not restored.exception
+    assert _blocked(restored) == [(3, 780, 1050), (4, 420, 540)]
+
+
+def test_blocked_time_ending_before_it_starts_is_skipped(solved):
+    _block(solved, ("Thứ 2", "11:00:00.000", "09:00:00.000"))
+    assert not solved.exception
+    assert "Bỏ qua giờ bận Thứ 2 11:00-09:00" in _warnings(solved)
+    assert _blocked(solved) == []
+
+
+def test_unfinished_blocked_row_is_ignored(solved):
+    _block(solved, ("Thứ 2", "08:00:00.000", None), (None, None, None))
+    assert not solved.exception
+    assert _blocked(solved) == []
+
+
+def test_adding_a_course_avoids_blocked_times():
+    at = _app()
+    _add(at, "IT2030")
+    days = _days(at)  # {"T2", ...}
+    _click(at, "button", "IT2030")
+    _block(at, *[(f"Thứ {d[1]}", "00:00:00.000", "23:55:00.000") for d in days])
+    _add(at, "IT2030")
+    assert not at.exception
+    assert _days(at) and not _days(at) & days
+
+
+def test_solver_avoids_a_blocked_day(solved):
+    day = sorted(_days(solved))[0]  # "T2"
+    _block(solved, (f"Thứ {day[1]}", "00:00:00.000", "23:55:00.000"))
+    solved.button(key="solve").click().run()
+    assert not solved.exception
+    assert day not in _days(solved)

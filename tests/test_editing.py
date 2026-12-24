@@ -57,6 +57,13 @@ def test_add_avoids_clashes():
     assert "B1" not in editing.add(COURSES, ("L2", "E2", "T1"), "B")
 
 
+def test_add_avoids_blocked_times_but_clashes_first():
+    monday = Constraints(blocked=(BlockedSlot(2, 7 * H, 9 * H),))  # L1's time
+    assert editing.add(COURSES, (), "A", constraints=monday)[:2] == ("L2", "E2")
+    # L2 clashes with B1: a clash can't be registered, a blocked time can.
+    assert editing.add(COURSES, ("B1",), "A", constraints=monday)[:2] == ("L1", "E1")
+
+
 def test_add_keeps_to_pinned_classes():
     pinned = _course("B", *B.course.sections, allowed={"B1"})
     assert editing.add([A, pinned], ("L2", "E2", "T1"), "B") == ("L2", "E2", "T1", "B1")

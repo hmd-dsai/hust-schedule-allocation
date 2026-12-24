@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ortools.sat.python import cp_model
 
@@ -322,16 +322,35 @@ def explain_infeasibility(
     return [sm.assumptions[lit] for lit in core]
 
 
+def _ignoring_credits(
+    courses: list[SelectedCourse], constraints: Constraints, prefs: Preferences, max_time: float | None,
+) -> SolveResult:
+    # Too few credits: as many as the maximum allows.
+    loose = replace(constraints, min_credits=0)
+    result = find_best(build_model(courses, loose), prefs, max_time)
+    if result.schedule is None:
+        # Too many: the required courses alone are over the maximum, and every
+        # optional course would only add to it.
+        required = [c for c in courses if c.required]
+        result = find_best(build_model(required, replace(loose, max_credits=10**6)), prefs, max_time)
+    return result
+
+
 def solve(
     courses: list[SelectedCourse],
     constraints: Constraints,
     prefs: Preferences = Preferences(),
     max_time: float | None = None,
+    soft_credits: bool = False,
 ) -> SolveResult:
     """One-call entry point for the CLI and the web app. `max_time` is seconds
     per solver round. When nothing is feasible, result.conflicts explains which
-    choices clash."""
+    choices clash. With soft_credits, a schedule that only misses the credit
+    range is returned instead, and the caller reports the credits."""
     result = find_best(build_model(courses, constraints), prefs, max_time)
+    if result.schedule is None and soft_credits:
+        result = _ignoring_credits(courses, constraints, prefs, max_time)
+        constraints = replace(constraints, min_credits=0, max_credits=10**6)  # not what failed
     if result.schedule is None:
         result.conflicts = explain_infeasibility(courses, constraints, max_time)
     return result
