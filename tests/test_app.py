@@ -542,6 +542,17 @@ def test_unfinished_blocked_row_is_ignored(solved):
     assert _blocked(solved) == []
 
 
+def test_adding_a_course_avoids_blocked_times():
+    at = _app()
+    _add(at, "IT2030")
+    days = _days(at)  # {"T2", ...}
+    _click(at, "button", "IT2030")
+    _block(at, *[(f"Thứ {d[1]}", "00:00:00.000", "23:55:00.000") for d in days])
+    _add(at, "IT2030")
+    assert not at.exception
+    assert _days(at) and not _days(at) & days
+
+
 def test_solver_avoids_a_blocked_day(solved):
     day = sorted(_days(solved))[0]  # "T2"
     _block(solved, (f"Thứ {day[1]}", "00:00:00.000", "23:55:00.000"))

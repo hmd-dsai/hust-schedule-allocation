@@ -379,7 +379,7 @@ def add_course():
         return
     ss.courses = [*ss.courses, cid]
     ss[f"req::{cid}"], ss[f"pin::{cid}"] = True, []
-    ss.chosen = editing.add(selected(), ss.chosen, cid)
+    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints())
     edited()
 
 
@@ -394,7 +394,7 @@ def remove_course(cid):
 
 @undoable
 def put_in(cid):
-    ss.chosen = editing.add(selected(), ss.chosen, cid)
+    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints())
     edited()
 
 
