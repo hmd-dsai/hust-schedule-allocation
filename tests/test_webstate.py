@@ -1,4 +1,6 @@
-from schedule_alloc.models import BlockedSlot, CourseRequest
+from dataclasses import replace
+
+from schedule_alloc.models import MORNING, BlockedSlot, CourseRequest, Preferences
 from schedule_alloc.webstate import CoursePick, UIState, decode, encode
 
 
@@ -39,3 +41,34 @@ def test_to_core_types():
     s = _state()
     assert s.constraints().blocked == (BlockedSlot(3, 780, 1020),)
     assert s.requests()[1] == CourseRequest("SSH1121", False, ("176700",))
+
+
+def test_default_choices_are_the_default_preferences():
+    assert UIState().preferences() == Preferences()
+    assert UIState().to_dict() == {"v": 1}  # nothing in the link
+
+
+def test_choices_round_trip():
+    s = replace(_state(), days="spread", session="afternoon", early=None, late=1050, lunch=False,
+                idle=False, long_block=True, pe=False, free_days=[7, 8])
+    assert decode(encode(s)) == s
+
+
+def test_bad_choices_fall_back_to_defaults():
+    s = UIState.from_dict({"days": "most", "session": 3, "early": 506, "late": "950", "lunch": "yes",
+                           "pe": 0, "free_days": [7, 7, 1, "2", 3]})
+    assert s == replace(UIState(), free_days=[3, 7])
+    assert UIState.from_dict({"free_days": 5}).free_days == []
+
+
+def test_choices_to_preferences():
+    p = replace(UIState(), days="spread", session="morning", early=None, late=1050,
+                lunch=False, long_block=True, free_days=[7]).preferences()
+    assert (p.unique_day_weight, p.gap_day_weight) == (0, 0)
+    assert p.full_day_weight > 0 and p.busiest_day_weight > 0
+    assert p.session == MORNING and p.early_morning_weight == 0
+    assert (p.late_afternoon_threshold, p.late_afternoon_weight) == (1050, Preferences().late_afternoon_weight)
+    assert p.lunch_weight == 0 and p.idle_weight > 0 and p.long_session_weight > 0 and p.pe_weight > 0
+    assert p.free_days == (7,)
+    anything = replace(UIState(), days="any", session="any").preferences()
+    assert (anything.unique_day_weight, anything.full_day_weight, anything.session) == (0, 0, "")

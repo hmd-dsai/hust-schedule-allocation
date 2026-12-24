@@ -6,7 +6,7 @@ Tool xếp lịch học từ thời khóa biểu của Đại học Bách khoa H
 
 - Đủ môn bắt buộc, không trùng giờ, đúng giới hạn tín chỉ
 - Thêm được nhiều môn không bắt buộc nhất có thể
-- Ít tiết sáng sớm và chiều muộn, ít ngày phải đến trường
+- Theo cách bạn muốn (Tùy chọn xếp lịch): ít ngày lên trường hay dàn đều, học buổi sáng hay chiều, tránh học sớm hoặc muộn, nghỉ trưa, ít giờ trống, gom các lớp GDTC, ngày muốn nghỉ
 
 Sau đó bạn có thể đổi lớp, bỏ hoặc thêm lại môn ngay trên lịch, rồi copy mã lớp để đăng ký.
 

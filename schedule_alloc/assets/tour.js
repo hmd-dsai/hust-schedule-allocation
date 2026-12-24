@@ -4,14 +4,24 @@
 // Kept on window: a Streamlit rerun calls the component again, mid-tour.
 const tour = window.__tour ??= { seen: 0, active: null };
 
+// Where a key is typed into a field rather than meant as a shortcut. Not radio
+// buttons and checkboxes: a click leaves the focus on them.
+const TYPING = 'textarea, select, [contenteditable], '
+  + 'input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="button"])';
+
+function openSidebar() {
+  const bar = document.querySelector('[data-testid="stSidebar"]');
+  const r = bar?.getBoundingClientRect();
+  return r && r.width > 40 && r.right > 40 ? bar : null;
+}
+
+// The sidebar, or something in it, while the sidebar is closed (e.g. on phones):
+// the button that opens it.
 function tourTarget(step) {
-  if (step.target === 'sidebar') {
-    const bar = document.querySelector('[data-testid="stSidebar"]');
-    const r = bar?.getBoundingClientRect();
-    if (r && r.width > 40 && r.right > 40) return bar;
-    return document.querySelector('[data-testid="stExpandSidebarButton"]');  // closed, e.g. on phones
-  }
+  const opener = () => document.querySelector('[data-testid="stExpandSidebarButton"]');
+  if (step.target === 'sidebar') return openSidebar() || opener();
   const el = document.querySelector(step.target);
+  if (el && el.closest('[data-testid="stSidebar"]') && !openSidebar()) return opener();
   return el && el.getBoundingClientRect().height > 0 ? el : null;
 }
 
@@ -47,7 +57,7 @@ function tourStart(steps, primary) {
     if (t.waiting && step.wait.click && tourTarget(step)?.contains(e.target)) t.done = performance.now();
   };
   t.onKey = (e) => {
-    const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
+    const typing = e.target instanceof Element && e.target.closest(TYPING);
     if (e.key === 'Escape' && !typing) tourEnd();
   };
   document.addEventListener('click', t.onClick, true);

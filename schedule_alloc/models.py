@@ -160,16 +160,41 @@ class Constraints:
     blocked: tuple[BlockedSlot, ...] = ()
 
 
+NOON = 720  # a meeting starting before 12:00 is in the morning session, else the afternoon
+
+
+def is_pe(course_id: str) -> bool:
+    """Physical education (Giáo dục thể chất): PE1010Q, PE2101..."""
+    return course_id.startswith("PE")
+
+
+MORNING, AFTERNOON, SAME = "morning", "afternoon", "same"  # Preferences.session
+
+
 @dataclass(frozen=True)
 class Preferences:
     """What makes one timetable nicer than another: each adds penalty points per
-    week, and the solver minimizes the total. Internal - users never see points."""
+    week, and the solver minimizes the total. A weight of 0 turns a rule off.
+    Internal - users never see points. The defaults are the web app's defaults."""
     early_morning_threshold: int = 505   # 08:25
-    early_morning_weight: int = 100
+    early_morning_weight: int = 100      # per meeting starting before the threshold
     late_afternoon_threshold: int = 950  # 15:50
-    late_afternoon_weight: int = 50
-    unique_day_weight: int = 300
+    late_afternoon_weight: int = 50      # per meeting ending after the threshold
+    unique_day_weight: int = 300         # per campus day
     gap_day_weight: int = 50             # per empty weekday between campus days
+    full_day_weight: int = 0             # per day with classes in both sessions
+    busiest_day_weight: int = 0          # per minute of class on the week's busiest day
+    session: str = ""                    # MORNING / AFTERNOON: the one to keep to; SAME: either, every day
+    session_weight: int = 3              # per minute in the other session (for SAME: in the smaller one)
+    lunch_minutes: int = 60
+    lunch_weight: int = 150              # per day whose lunch break is shorter than lunch_minutes
+    idle_weight: int = 60                # per full hour without class before a class (see
+    idle_hours_cap: int = 4              # scoring.idle_hours), up to idle_hours_cap per wait
+    long_session_minutes: int = 240
+    long_session_weight: int = 0         # per minute of class beyond long_session_minutes in one session
+    pe_weight: int = 150                 # per session with a PE class, beyond the first of the week
+    free_days: tuple[int, ...] = ()      # days to keep free if possible (HUST numbering)
+    free_day_weight: int = 400           # per week one of them has a class
 
 
 @dataclass(frozen=True)

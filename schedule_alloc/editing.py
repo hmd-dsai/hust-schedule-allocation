@@ -64,7 +64,7 @@ def remove(courses: list[SelectedCourse], class_ids, course_id: str) -> tuple[st
 
 
 def add(courses: list[SelectedCourse], class_ids, course_id: str, previous=(),
-        constraints: Constraints = Constraints()) -> tuple[str, ...]:
+        constraints: Constraints = Constraints(), prefs: Preferences = Preferences()) -> tuple[str, ...]:
     """Adds a course with the classes it had before (`previous`), or else the
     ones that clash least, then are out of the blocked times, then make the
     nicest timetable."""
@@ -72,6 +72,7 @@ def add(courses: list[SelectedCourse], class_ids, course_id: str, previous=(),
     allowed = {s.class_id for s in crs.sections}  # keeps to the pinned classes
     before = {s.class_id for s in chosen_sections(crs.course, previous)}
     sections = {s.class_id: s for c in courses for s in c.course.sections}
+    course_of = {s.class_id: c.course.course_id for c in courses for s in c.course.sections}
     ids = set(class_ids)
     for group in picks(crs.course):
         options = [s for s in group if s.class_id in before] or [s for s in group if s.class_id in allowed]
@@ -82,7 +83,7 @@ def add(courses: list[SelectedCourse], class_ids, course_id: str, previous=(),
             trial = ids | {s.class_id for s in with_lecture(crs.course, sec)}
             return (len(clashes_with(courses, ids, crs.course, sec)),
                     in_blocked_time(crs.course, sec, constraints),
-                    scoring.penalty(trial, sections, Preferences()))
+                    scoring.penalty(trial, sections, prefs, course_of))
 
         ids |= {s.class_id for s in with_lecture(crs.course, min(options, key=cost))}
     return arrange(courses, ids)
