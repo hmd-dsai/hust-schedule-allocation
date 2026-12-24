@@ -148,7 +148,7 @@ def test_solve_shows_one_valid_schedule(solved):
 
 
 def test_no_penalty_settings_or_scores(solved):
-    assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ", "Giờ bận"]
+    assert [h.value for h in solved.sidebar.header] == ["Kỳ học", "Tín chỉ", "Giờ bận", "Tùy chọn xếp lịch"]
     assert [m.label for m in solved.metric] == ["Tín chỉ", "Số môn", "Số ngày lên trường", "Giờ học / tuần"]
     assert solved.metric[1].value == str(len(COURSES))
     assert re.fullmatch(r"\d+(,\d)?", solved.metric[3].value)
@@ -584,7 +584,7 @@ def test_solver_avoids_a_blocked_day(solved):
 
 
 def test_scheduling_choices_and_their_defaults(picked):
-    assert picked.expander[0].label == "Tùy chọn xếp lịch"
+    assert not picked.expander  # the sidebar folds away by itself
     values = {k: picked.session_state[k] for k in ("pref_days", "pref_session", "pref_early", "pref_late",
                                                    "pref_lunch", "pref_idle", "pref_long", "pref_pe", "pref_free")}
     assert values == {"pref_days": "few", "pref_session": "any", "pref_early": 505, "pref_late": 950,

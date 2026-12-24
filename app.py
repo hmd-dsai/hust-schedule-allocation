@@ -129,8 +129,8 @@ TOUR = [
      "text": "Ở thanh bên: chọn <b>kỳ học</b>, <b>số tín chỉ</b> muốn học và những <b>giờ bận</b> "
              "(giờ bạn không học được)."},
     {"target": ".st-key-prefs",
-     "text": "Mở <b>Tùy chọn xếp lịch</b> để chọn cách xếp: ít ngày hay dàn đều, học buổi nào, nghỉ trưa, "
-             "ngày muốn nghỉ… Xếp lịch cố gắng theo các tùy chọn này, còn <b>giờ bận</b> thì luôn được tránh."},
+     "text": "<b>Tùy chọn xếp lịch</b>: ít ngày hay dàn đều, học buổi nào, nghỉ trưa, ngày muốn nghỉ… "
+             "Xếp lịch cố gắng theo các tùy chọn này, còn <b>giờ bận</b> thì luôn được tránh."},
     {"target": ".st-key-add", "wait": {"appear": ".st-key-courses"},
      "text": "Gõ mã hoặc tên môn để thêm vào lịch.", "hint": "Thêm một môn để tiếp tục."},
     {"target": ".st-key-courses",
@@ -290,7 +290,8 @@ with st.sidebar:
     def any_or_time(minutes):
         return "Sao cũng được" if minutes is None else mins_to_time(minutes)
 
-    with st.expander("Tùy chọn xếp lịch", key="prefs"):
+    with st.container(key="prefs"):  # the tour's target
+        st.header("Tùy chọn xếp lịch")
         st.radio("Số ngày lên trường", DAYS_CHOICES, key="pref_days", format_func=DAYS_TEXT.get)
         st.radio("Buổi học", SESSION_CHOICES, key="pref_session", format_func=SESSION_TEXT.get)
         st.selectbox("Tránh học trước", [None, *EARLY_CHOICES], key="pref_early", format_func=any_or_time)
