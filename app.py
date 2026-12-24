@@ -13,6 +13,7 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import date, time
+from pathlib import Path
 from urllib.parse import quote
 
 import pandas as pd
@@ -35,9 +36,14 @@ DAY_BY_LABEL = {v: k for k, v in DAY_LABELS.items()}
 # The table's own checkboxes can't have icons: these are buttons that look like them.
 REQUIRED, PINNED, UNTICKED = ":material/emergency:", ":material/push_pin:", ":material/check_box_outline_blank:"
 
+ASSETS = Path(__file__).parent / "schedule_alloc" / "assets"
+TOUR_JS = (ASSETS / "tour.js").read_text(encoding="utf-8")
+
 st.set_page_config(page_title="Xếp lịch học HUST", page_icon=":material/calendar_month:", layout="wide")
 # Slanted like the timetable's pins (in Đổi lớp; the table draws its icons itself and can't).
-st.html('<style>[aria-label="push_pin icon"] { transform: rotate(45deg); }</style>')
+# The tour's own CSS too: it draws over the page, outside its component.
+st.html('<style>[aria-label="push_pin icon"] { transform: rotate(45deg); }\n'
+        f'{(ASSETS / "tour.css").read_text(encoding="utf-8")}</style>')
 
 
 def warn(text: str) -> None:
@@ -57,8 +63,10 @@ def plain(text: str) -> str:
 # in grid.js). Not while typing, where they belong to the text, except Ctrl/⌘+Enter.
 # Streamlit's own button shortcuts fire while typing too, and write the key on
 # the button.
-page_keys = st.components.v2.component("page_keys", html="", js="""
-export default function () {
+# It also runs the guided tour (tour.js).
+page_keys = st.components.v2.component("page_keys", html="", js=TOUR_JS + """
+export default function ({ data }) {
+  tourUpdate(data);
   const onKey = (e) => {
     const target = e.composedPath()[0];
     const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
@@ -103,14 +111,51 @@ def shortcuts_dialog() -> None:
         f"| {' '.join(f'`{k}`' for k in combo.split())} | {what} |" for combo, what in keys))
 
 
+# The guided tour, run by tour.js: each step lights up its target (a CSS selector,
+# or the sidebar) and shows its text (our own HTML). In a step with `wait`, Tiếp
+# is greyed out: it moves on once its `appear` selector is on the page, or once
+# its target is clicked. Steps whose target isn't on the page are skipped.
+TOUR = [
+    {"target": "sidebar",
+     "text": "Ở thanh bên: chọn <b>kỳ học</b>, <b>số tín chỉ</b> muốn học và những <b>giờ bận</b> "
+             "(giờ bạn không học được)."},
+    {"target": ".st-key-add", "wait": {"appear": ".st-key-courses"},
+     "text": "Gõ mã hoặc tên môn để thêm vào lịch.", "hint": "Thêm một môn để tiếp tục."},
+    {"target": ".st-key-courses",
+     "text": "Các môn đã thêm.<br><b>Bắt buộc</b>: môn phải có trong lịch. Bỏ đánh dấu nếu chỉ muốn học môn này "
+             "khi xếp được.<br><b>Ghim</b>: Xếp lịch giữ nguyên lớp này.<br>Bút chì để đổi lớp, dấu × để bỏ môn."},
+    {"target": ".st-key-solve", "wait": {"click": True},
+     "text": "Bấm <b>Xếp lịch</b> để tìm lịch tốt nhất: không trùng giờ, đúng số tín chỉ, tránh giờ bận.",
+     "hint": "Bấm Xếp lịch để tiếp tục."},
+    {"target": ".st-key-timetable",
+     "text": "Thời khóa biểu. Di chuột hoặc chạm vào một lớp để đổi lớp, ghim hoặc bỏ môn.<br>"
+             "Xem <b>Cả kỳ</b> hoặc <b>Theo tuần</b>."},
+    {"target": ".st-key-register", "text": "Sao chép mã lớp để đăng ký."},
+    {"target": ".st-key-guide", "text": "Bấm vào đây để xem lại hướng dẫn này."},
+]
+
+
+def tour_steps() -> list[dict]:
+    # Once there's a schedule, Xếp lịch is only shown: pressing it would undo the
+    # hand edits of someone who reopened the tour.
+    return [{k: v for k, v in s.items() if k != "wait"} if s["target"] == ".st-key-solve" and ss.get("solved")
+            else s for s in TOUR]
+
+
+def start_tour() -> None:
+    ss.tour = ss.get("tour", 0) + 1
+
+
 def footer() -> None:
     st.divider()
     with st.container(horizontal=True, horizontal_alignment="center"):
         st.link_button(f"Góp ý, báo lỗi: {CONTACT}", f"mailto:{CONTACT}?subject={quote('Xếp lịch học HUST')}",
                        icon=":material/mail:", type="tertiary")
+        st.button("Hướng dẫn", key="guide", icon=":material/help:", type="tertiary", on_click=start_tour)
         if st.button("Phím tắt", key="shortcuts", icon=":material/keyboard:", type="tertiary"):
             shortcuts_dialog()
-    page_keys(key="page_keys")
+    page_keys(key="page_keys", data={"tour": ss.get("tour", 0), "steps": tour_steps(),
+                                     "primary": st.get_option("theme.primaryColor")})
 
 
 def stop() -> None:
@@ -702,16 +747,19 @@ if chosen:
     m2.metric("Số môn", len({c.course.course_id for c, _ in picked}))
     m3.metric("Số ngày lên trường", len({iv.dotw for _, s in picked for iv in s.intervals}))
     m4.metric("Giờ học / tuần", hours)
-    st.markdown("**Mã lớp để đăng ký**")
-    copy_box(key="codes", data={"text": ", ".join(state.chosen)})
+    with st.container(key="register"):  # the keys of these containers are the tour's targets
+        st.markdown("**Mã lớp để đăng ký**")
+        copy_box(key="codes", data={"text": ", ".join(state.chosen)})
 
-course_table()
+with st.container(key="courses"):
+    course_table()
 
 if chosen:
     choosing = ss.get("choosing") and render.Choosing(*ss.choosing, class_options(*ss.choosing))
     pins = {p for c in ss.courses for p in ss[f"pin::{c}"]}
     g = render.grid(sched, courses, anchor, errors, warnings, editable=True, choosing=choosing,
                     semester=tt.semester, pinned=pins)
-    timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
+    with st.container(key="timetable"):
+        timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)
 
 footer()

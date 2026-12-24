@@ -432,6 +432,37 @@ def test_shortcuts_are_only_in_their_dialog(picked):
     assert "Hoàn tác" in text and "`Ctrl` `Z`" in text
 
 
+def _tour(at):
+    return _component(at, "page_keys")[1]
+
+
+def test_guide_button_starts_the_tour():
+    at = _app()
+    assert _tour(at)["tour"] == 0  # the browser starts it on a first visit by itself
+    at.button(key="guide").click().run()
+    assert _tour(at)["tour"] == 1
+    assert [s["target"] for s in _tour(at)["steps"]][:2] == ["sidebar", ".st-key-add"]
+
+
+def _keys(node):
+    """The keys of all widgets and containers on the page."""
+    keys = {getattr(node, "key", None)}
+    block = getattr(getattr(node, "proto", None), "id", "") or ""
+    keys.add(block.rpartition("-")[2])  # a keyed container's id ends with its key
+    for child in getattr(node, "children", {}).values():
+        keys |= _keys(child)
+    return keys - {None, ""}
+
+
+def test_tour_targets_exist(solved):
+    """The tour finds its targets by st-key- classes: renaming a key would break a step."""
+    steps = _tour(solved)["steps"]
+    targets = {m for s in steps for m in re.findall(r"\.st-key-([\w-]+)", s["target"])}
+    assert targets <= _keys(solved._tree), targets - _keys(solved._tree)
+    assert "wait" not in next(s for s in steps if s["target"] == ".st-key-solve")  # solved: no forced re-solve
+    assert "wait" in next(s for s in _tour(_app())["steps"] if s["target"] == ".st-key-solve")
+
+
 def test_undo_and_redo(solved):
     codes = _codes(solved)
     _tick(solved, "Ghim", "SSH1121", True, kind="BT")
