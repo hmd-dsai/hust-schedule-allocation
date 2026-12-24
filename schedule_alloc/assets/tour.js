@@ -4,6 +4,11 @@
 // Kept on window: a Streamlit rerun calls the component again, mid-tour.
 const tour = window.__tour ??= { seen: 0, active: null };
 
+// Where a key is typed into a field rather than meant as a shortcut. Not radio
+// buttons and checkboxes: a click leaves the focus on them.
+const TYPING = 'textarea, select, [contenteditable], '
+  + 'input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="button"])';
+
 function openSidebar() {
   const bar = document.querySelector('[data-testid="stSidebar"]');
   const r = bar?.getBoundingClientRect();
@@ -52,7 +57,7 @@ function tourStart(steps, primary) {
     if (t.waiting && step.wait.click && tourTarget(step)?.contains(e.target)) t.done = performance.now();
   };
   t.onKey = (e) => {
-    const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
+    const typing = e.target instanceof Element && e.target.closest(TYPING);
     if (e.key === 'Escape' && !typing) tourEnd();
   };
   document.addEventListener('click', t.onClick, true);

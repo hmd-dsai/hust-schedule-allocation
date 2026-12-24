@@ -82,7 +82,7 @@ export default function ({ data }) {
     const click = (q) => { e.preventDefault(); document.querySelector(q)?.click(); };
     if (e.altKey) return;
     if (mod && key === 'enter') return click('.st-key-solve button');
-    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]')) return;
+    if (target instanceof Element && target.closest(TYPING)) return;  // TYPING: in tour.js
     if (key === '?') click('.st-key-shortcuts button');
     else if (mod && key === 'z') click(e.shiftKey ? '.st-key-redo button' : '.st-key-undo button');
     else if (e.ctrlKey && !e.shiftKey && key === 'y') click('.st-key-redo button');

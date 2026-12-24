@@ -1,5 +1,10 @@
 // Behaviour of the weekly timetable made by render.grid. `root` contains its HTML;
 // `state` outlives a redraw; `send` reports an edit (null when the page is read-only).
+// Where a key is typed into a field rather than meant as a shortcut. Not radio
+// buttons and checkboxes: a click leaves the focus on them.
+const TYPING = 'textarea, select, [contenteditable], '
+  + 'input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="button"])';
+
 function setupTimetable(root, weeks, state, send) {
   const $ = (q) => root.querySelector(q);
   const all = (q) => [...root.querySelectorAll(q)];
@@ -110,10 +115,12 @@ function setupTimetable(root, weeks, state, send) {
       return;
     }
     const target = e.composedPath()[0];
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey
-        || (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="grid"]'))) return;
+    const inside = (q) => target instanceof Element && !!target.closest(q);
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || inside(TYPING) || inside('[role="grid"]')) return;
+    const arrow = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
     if (e.key.toLowerCase() === 'v') showView(!state.allWeeks);
-    else if (!state.allWeeks && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    // A focused radio button moves to the next choice on ← →.
+    else if (!state.allWeeks && arrow && !inside('input[type="radio"]')) {
       showWeek(state.week + (e.key === 'ArrowLeft' ? -1 : 1));
     } else return;
     e.preventDefault();
