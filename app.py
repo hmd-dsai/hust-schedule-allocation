@@ -576,8 +576,8 @@ def course_table():
     st.dataframe(
         df, hide_index=True, width="stretch", height="content", placeholder="",
         column_config={
-            "pencil": button("", key="table_pencil", on_click=table_pencil, type="tertiary", width=40, pinned=True),
-            "button": button("", key="table_button", on_click=table_button, type="tertiary", width=40, pinned=True),
+            "pencil": button("Chọn lớp", key="table_pencil", on_click=table_pencil, type="tertiary", width=70, pinned=True),
+            "button": button("Xóa HP", key="table_button", on_click=table_button, type="tertiary", width=70, pinned=True),
             "Bắt buộc": button(key="table_required", on_click=table_required, type="tertiary"),
             "Ghim": button(key="table_pin", on_click=table_pin, type="tertiary"),
             "TC": st.column_config.TextColumn(width=40, alignment="center"),
