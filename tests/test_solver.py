@@ -9,7 +9,9 @@ import pytest
 from ortools.sat.python import cp_model
 
 from schedule_alloc import catalog, scoring, selection, solver, timetable
-from schedule_alloc.models import Constraints, CourseRequest, Preferences
+from schedule_alloc.models import (
+    BlockedSlot, Constraints, Course, CourseRequest, Interval, Preferences, Section, SelectedCourse,
+)
 
 REQUESTS = [CourseRequest("SSH1121"), CourseRequest("PH1120E"), CourseRequest("IT2030")]
 CONSTRAINTS = Constraints(min_credits=1, max_credits=20)
@@ -67,3 +69,31 @@ def test_optional_count_comes_first_then_the_penalty():
     required = solver.solve(_courses(), CONSTRAINTS).schedule
     assert scoring.penalty(optional.class_ids, sm.sections_by_id, Preferences()) \
         == scoring.penalty(required.class_ids, sm.sections_by_id, Preferences())
+
+
+def _one_class_course(cid, dotw, credits, required=True):
+    sec = Section(f"{cid}1", "LT+BT", None, (Interval(dotw, 420, 540, "R", (1, 2)),))
+    return SelectedCourse(Course(cid, cid, cid, credits, (sec,)), required, (sec,))
+
+
+def test_soft_credits_arranges_the_classes_when_only_credits_fail():
+    A = _one_class_course("A", 2, 3)
+    B = _one_class_course("B", 3, 3)
+    # Too few credits.
+    assert solver.solve([A], Constraints(min_credits=14, max_credits=20)).schedule is None
+    assert solver.solve([A], Constraints(min_credits=14, max_credits=20), soft_credits=True).schedule.class_ids \
+        == ("A1",)
+    # Too few, with an optional course that still fits under the maximum.
+    opt = _one_class_course("B", 3, 3, required=False)
+    assert solver.solve([A, opt], Constraints(min_credits=14, max_credits=20),
+                        soft_credits=True).schedule.class_ids == ("A1", "B1")
+    # Too many: the required courses stay, optional ones stay out.
+    C = _one_class_course("C", 4, 3, required=False)
+    assert solver.solve([A, B, C], Constraints(min_credits=0, max_credits=5),
+                        soft_credits=True).schedule.class_ids == ("A1", "B1")
+    # Something else fails too: no schedule, and the conflicts name it, not the credits.
+    blocked = Constraints(min_credits=14, max_credits=20, blocked=(BlockedSlot(2, 0, 1435),))
+    result = solver.solve([A], blocked, soft_credits=True)
+    assert result.schedule is None
+    assert {c.kind for c in result.conflicts} == {"required", "blocked"}
+

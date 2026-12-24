@@ -346,16 +346,29 @@ def _has_footer(at):
 
 def test_footer_is_on_every_page(picked):
     assert _has_footer(_app()) and _has_footer(picked)
-    picked.button(key="solve").click().run()  # no schedule: 8 credits < 14
+    _block(picked, *[(f"Thứ {d}", "00:00:00.000", "23:55:00.000") for d in range(2, 8)])
+    picked.button(key="solve").click().run()  # no schedule
     assert picked.error and _has_footer(picked)
-    picked.slider(key="credits").set_value((8, 20)).run()
+    _block(picked)  # no blocked times again
     picked.button(key="solve").click().run()
     assert _codes(picked) and _has_footer(picked)
 
 
-def test_infeasible_explains_credit_minimum(picked):
+def test_too_few_credits_still_arranges_the_classes(picked):
+    days = _days(picked)
+    _block(picked, *[(f"Thứ {d[1]}", "00:00:00.000", "23:55:00.000") for d in sorted(days)[:1]])
     picked.button(key="solve").click().run()  # 8 credits < default minimum 14
-    assert "Tối thiểu 14 tín chỉ" in picked.error[0].value
+    assert not picked.exception and not picked.error
+    assert "Ít hơn số tín chỉ đã chọn: 8/14" in _warnings(picked)
+    assert "giờ bận" not in _warnings(picked)
+    assert set(_in_schedule(picked)) == set(COURSES)
+
+
+def test_infeasible_explains_why(picked):
+    _block(picked, *[(f"Thứ {d}", "00:00:00.000", "23:55:00.000") for d in range(2, 8)])
+    picked.button(key="solve").click().run()
+    assert "Không có lịch nào thỏa mãn" in _errors(picked)
+    assert "Giờ bận" in _errors(picked)
 
 
 def test_state_survives_a_shared_link(picked):

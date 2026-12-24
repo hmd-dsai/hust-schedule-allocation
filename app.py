@@ -494,7 +494,7 @@ if solve_clicked:
     edited()
     try:
         with st.spinner("Đang tìm lịch..."):
-            result = solver.solve(courses, state.constraints(), max_time=MAX_TIME_PER_ROUND)
+            result = solver.solve(courses, state.constraints(), max_time=MAX_TIME_PER_ROUND, soft_credits=True)
         if result.schedule:
             ss.chosen, ss.solved = result.schedule.class_ids, True
             ss.solve_note = {"warnings": [describe(w, "vi") for w in result.warnings]}
