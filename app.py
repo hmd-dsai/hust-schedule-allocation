@@ -25,7 +25,9 @@ from schedule_alloc.models import (
     LT, MAX_CREDITS, MIN_CREDITS, Conflict, Course, CourseRequest, Schedule, Section, Timetable,
 )
 from schedule_alloc.validation import describe, is_error, schedule_issues
-from schedule_alloc.webstate import CoursePick, UIState, decode, encode
+from schedule_alloc.webstate import (
+    DAYS_CHOICES, EARLY_CHOICES, LATE_CHOICES, SESSION_CHOICES, CoursePick, UIState, decode, encode,
+)
 
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
 HISTORY = 50  # changes that can be undone
@@ -33,6 +35,13 @@ UPLOAD = "__upload__"
 CONTACT = "hoangminhduc.als@gmail.com"
 DAY_LABELS = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ nhật"}
 DAY_BY_LABEL = {v: k for k, v in DAY_LABELS.items()}
+DAYS_TEXT = {"few": "Ít ngày nhất", "spread": "Dàn đều các ngày", "any": "Sao cũng được"}
+SESSION_TEXT = {"any": "Sao cũng được", "morning": "Buổi sáng", "afternoon": "Buổi chiều",
+                "same": "Cùng một buổi mỗi ngày"}
+# Tùy chọn xếp lịch: widget key -> UIState field.
+PREFS = {"pref_days": "days", "pref_session": "session", "pref_early": "early", "pref_late": "late",
+         "pref_lunch": "lunch", "pref_idle": "idle", "pref_long": "long_block", "pref_pe": "pe",
+         "pref_free": "free_days"}
 # The table's own checkboxes can't have icons: these are buttons that look like them.
 REQUIRED, PINNED, UNTICKED = ":material/emergency:", ":material/push_pin:", ":material/check_box_outline_blank:"
 
@@ -119,6 +128,9 @@ TOUR = [
     {"target": "sidebar",
      "text": "Ở thanh bên: chọn <b>kỳ học</b>, <b>số tín chỉ</b> muốn học và những <b>giờ bận</b> "
              "(giờ bạn không học được)."},
+    {"target": ".st-key-prefs",
+     "text": "Mở <b>Tùy chọn xếp lịch</b> để chọn cách xếp: ít ngày hay dàn đều, học buổi nào, nghỉ trưa, "
+             "ngày muốn nghỉ… Xếp lịch cố gắng theo các tùy chọn này, còn <b>giờ bận</b> thì luôn được tránh."},
     {"target": ".st-key-add", "wait": {"appear": ".st-key-courses"},
      "text": "Gõ mã hoặc tên môn để thêm vào lịch.", "hint": "Thêm một môn để tiếp tục."},
     {"target": ".st-key-courses",
@@ -221,6 +233,8 @@ if "seeded" not in st.session_state:
         ss[f"pin::{c.course_id}"] = list(c.pinned)
     ss.credits = tuple(min(max(c, MIN_CREDITS), MAX_CREDITS) for c in (s.min_credits, s.max_credits))
     ss.restore = s.chosen  # shown once the timetable is loaded
+    for key, name in PREFS.items():
+        ss[key] = getattr(s, name)
     ss.blocked_init = pd.DataFrame(
         [{"Ngày": DAY_LABELS.get(d, "Thứ 2"), "Từ": to_time(a), "Đến": to_time(b)} for d, a, b in s.blocked],
         columns=["Ngày", "Từ", "Đến"],
@@ -272,6 +286,21 @@ with st.sidebar:
             "Đến": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
         },
     )
+
+    def any_or_time(minutes):
+        return "Sao cũng được" if minutes is None else mins_to_time(minutes)
+
+    with st.expander("Tùy chọn xếp lịch", key="prefs"):
+        st.radio("Số ngày lên trường", DAYS_CHOICES, key="pref_days", format_func=DAYS_TEXT.get)
+        st.radio("Buổi học", SESSION_CHOICES, key="pref_session", format_func=SESSION_TEXT.get)
+        st.selectbox("Tránh học trước", [None, *EARLY_CHOICES], key="pref_early", format_func=any_or_time)
+        st.selectbox("Tránh học sau", [None, *LATE_CHOICES], key="pref_late", format_func=any_or_time)
+        st.checkbox("Nghỉ trưa ít nhất 1 tiếng", key="pref_lunch")
+        st.checkbox("Học liền, ít giờ trống", key="pref_idle")
+        st.checkbox("Không học quá 4 tiếng một buổi", key="pref_long")
+        st.checkbox("Gom các lớp GDTC vào cùng buổi", key="pref_pe")
+        st.multiselect("Ngày muốn nghỉ", list(DAY_LABELS), key="pref_free", format_func=DAY_LABELS.get,
+                       placeholder="Chọn ngày", select_all=False)
 
 
 # --- main ---------------------------------------------------------------------------
@@ -379,7 +408,7 @@ def add_course():
         return
     ss.courses = [*ss.courses, cid]
     ss[f"req::{cid}"], ss[f"pin::{cid}"] = True, []
-    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints())
+    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints(), prefs=state.preferences())
     edited()
 
 
@@ -394,7 +423,7 @@ def remove_course(cid):
 
 @undoable
 def put_in(cid):
-    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints())
+    ss.chosen = editing.add(selected(), ss.chosen, cid, constraints=state.constraints(), prefs=state.preferences())
     edited()
 
 
@@ -460,6 +489,7 @@ state = UIState(
     courses=[CoursePick(c, ss[f"req::{c}"], list(ss[f"pin::{c}"])) for c in ss.courses],
     min_credits=ss.credits[0], max_credits=ss.credits[1],
     blocked=blocked,
+    **{name: ss[key] for key, name in PREFS.items()},
 )
 courses, sel_warnings = selection.select(tt, state.requests())
 
@@ -494,7 +524,8 @@ if solve_clicked:
     edited()
     try:
         with st.spinner("Đang tìm lịch..."):
-            result = solver.solve(courses, state.constraints(), max_time=MAX_TIME_PER_ROUND, soft_credits=True)
+            result = solver.solve(courses, state.constraints(), state.preferences(), max_time=MAX_TIME_PER_ROUND,
+                                  soft_credits=True)
         if result.schedule:
             ss.chosen, ss.solved = result.schedule.class_ids, True
             ss.solve_note = {"warnings": [describe(w, "vi") for w in result.warnings]}

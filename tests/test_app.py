@@ -121,15 +121,24 @@ def _grid_action(at, **action):
                  json_trigger_value=json.dumps([{"event": "action", "value": action}]))
 
 
+def _class_radios(at):
+    """The Đổi lớp dialog's: not the Tùy chọn panel's."""
+    return [r for r in at.radio if not (r.key or "").startswith("pref_")]
+
+
+def _class_radio(at):
+    return _class_radios(at)[0]
+
+
 def _switch(at, cid, class_id):
     _click(at, "pencil", cid)
-    return at.radio[0].set_value(class_id).run()
+    return _class_radio(at).set_value(class_id).run()
 
 
 def _choices(at, cid):
     """The classes offered by the pencil: [(class ID, label)], the current one first."""
     _click(at, "pencil", cid)
-    return [(re.search(r"\b\d{6}\b", o).group(), o) for o in at.radio[0].options]
+    return [(re.search(r"\b\d{6}\b", o).group(), o) for o in _class_radio(at).options]
 
 
 def test_solve_shows_one_valid_schedule(solved):
@@ -198,12 +207,12 @@ def test_switching_a_class(solved):
     _switch(solved, "IT2030", new)
     assert not solved.exception and not solved.error and not solved.warning
     assert new in _codes(solved) and old not in _codes(solved)
-    assert not solved.radio  # the dialog closed
+    assert not _class_radios(solved)  # the dialog closed
 
 
 def test_lab_has_its_own_pencil(solved):
     _click(solved, "pencil", "PH1120E", "TN")
-    assert all(" · TN · " in o for o in solved.radio[0].options)
+    assert all(" · TN · " in o for o in _class_radio(solved).options)
 
 
 def test_clashing_classes_come_last_and_are_an_error_when_picked(solved):
@@ -382,7 +391,7 @@ def test_state_survives_a_shared_link(picked):
 
 
 def test_no_course_panels(picked):
-    assert not picked.expander and not picked.toggle and not picked.multiselect
+    assert not picked.main.expander and not picked.toggle and not picked.main.multiselect
 
 
 def test_search_box_only_adds(picked):
@@ -454,7 +463,7 @@ def test_guide_button_starts_the_tour():
     assert _tour(at)["tour"] == 0  # the browser starts it on a first visit by itself
     at.button(key="guide").click().run()
     assert _tour(at)["tour"] == 1
-    assert [s["target"] for s in _tour(at)["steps"]][:2] == ["sidebar", ".st-key-add"]
+    assert [s["target"] for s in _tour(at)["steps"]][:3] == ["sidebar", ".st-key-prefs", ".st-key-add"]
 
 
 def _keys(node):
@@ -572,3 +581,47 @@ def test_solver_avoids_a_blocked_day(solved):
     solved.button(key="solve").click().run()
     assert not solved.exception
     assert day not in _days(solved)
+
+
+def test_scheduling_choices_and_their_defaults(picked):
+    assert picked.expander[0].label == "Tùy chọn xếp lịch"
+    values = {k: picked.session_state[k] for k in ("pref_days", "pref_session", "pref_early", "pref_late",
+                                                   "pref_lunch", "pref_idle", "pref_long", "pref_pe", "pref_free")}
+    assert values == {"pref_days": "few", "pref_session": "any", "pref_early": 505, "pref_late": 950,
+                      "pref_lunch": True, "pref_idle": True, "pref_long": False, "pref_pe": True, "pref_free": []}
+    assert picked.radio(key="pref_session").options == [
+        "Sao cũng được", "Buổi sáng", "Buổi chiều", "Cùng một buổi mỗi ngày"]
+    assert picked.selectbox(key="pref_early").options == ["Sao cũng được", "07:30", "08:25", "09:20", "10:15"]
+    assert picked.selectbox(key="pref_late").options == ["Sao cũng được", "14:55", "15:50", "16:45", "17:30"]
+
+
+def _morning_minutes(at):
+    from schedule_alloc import catalog, timetable
+    tt = timetable.load(catalog.get_semester("20261").timetable_path)
+    sections = {s.class_id: s for c in tt.courses.values() for s in c.sections}
+    ids = at.session_state.chosen
+    return sum((iv.day_end - iv.day_start) * len(iv.weeks)
+               for cid in ids for iv in sections[cid].intervals if iv.day_start < 720)
+
+
+def test_session_choice_moves_the_schedule(picked):
+    picked.slider(key="credits").set_value((8, 20)).run()
+    minutes = {}
+    for session in ("morning", "afternoon"):
+        picked.radio(key="pref_session").set_value(session).run()
+        picked.button(key="solve").click().run()
+        assert not picked.exception and not _errors(picked)
+        minutes[session] = _morning_minutes(picked)
+    assert minutes["afternoon"] < minutes["morning"]
+
+
+def test_choices_survive_a_shared_link(picked):
+    picked.radio(key="pref_days").set_value("spread").run()
+    picked.selectbox(key="pref_early").set_value(None).run()
+    picked.checkbox(key="pref_lunch").uncheck().run()
+    picked.multiselect(key="pref_free").set_value([7]).run()
+    restored = _app(_token(picked))
+    assert not restored.exception
+    assert (restored.session_state.pref_days, restored.session_state.pref_early,
+            restored.session_state.pref_lunch, restored.session_state.pref_free) == ("spread", None, False, [7])
+    assert restored.session_state.pref_session == "any"  # untouched: the default

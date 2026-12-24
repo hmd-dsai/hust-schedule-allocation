@@ -4,14 +4,19 @@
 // Kept on window: a Streamlit rerun calls the component again, mid-tour.
 const tour = window.__tour ??= { seen: 0, active: null };
 
+function openSidebar() {
+  const bar = document.querySelector('[data-testid="stSidebar"]');
+  const r = bar?.getBoundingClientRect();
+  return r && r.width > 40 && r.right > 40 ? bar : null;
+}
+
+// The sidebar, or something in it, while the sidebar is closed (e.g. on phones):
+// the button that opens it.
 function tourTarget(step) {
-  if (step.target === 'sidebar') {
-    const bar = document.querySelector('[data-testid="stSidebar"]');
-    const r = bar?.getBoundingClientRect();
-    if (r && r.width > 40 && r.right > 40) return bar;
-    return document.querySelector('[data-testid="stExpandSidebarButton"]');  // closed, e.g. on phones
-  }
+  const opener = () => document.querySelector('[data-testid="stExpandSidebarButton"]');
+  if (step.target === 'sidebar') return openSidebar() || opener();
   const el = document.querySelector(step.target);
+  if (el && el.closest('[data-testid="stSidebar"]') && !openSidebar()) return opener();
   return el && el.getBoundingClientRect().height > 0 ? el : null;
 }
 
