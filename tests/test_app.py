@@ -493,3 +493,58 @@ def test_solving_can_be_undone():
     assert _codes(at) == before and not at.session_state.solved
     at.button(key="undo").click().run()  # the tick
     assert at.session_state["req::IT2030"]
+
+
+def _block(at, *rows):
+    """Add rows to Giờ bận as the browser sends them: times as text."""
+    editor = next(d for d in at.sidebar.dataframe if d.proto.id.endswith("-blocked_editor"))
+    edits = {"edited_rows": {}, "deleted_rows": [],
+             "added_rows": [{"Ngày": day, "Từ": start, "Đến": end} for day, start, end in rows]}
+    return _send(at, id=editor.proto.id, string_value=json.dumps(edits))
+
+
+def _blocked(at):
+    from schedule_alloc.webstate import decode
+    return decode(_token(at)).blocked
+
+
+def _days(at):
+    table = _table(at)
+    return set(table["Thứ"].dropna())
+
+
+def test_blocked_time_added_to_an_empty_table(solved):
+    _block(solved, ("Thứ 2", "02:48:00.000", "11:48:00.000"))
+    assert not solved.exception
+    assert _blocked(solved) == [(2, 168, 708)]
+
+
+def test_blocked_time_survives_a_shared_link(solved):
+    _block(solved, ("Thứ 3", "13:00:00.000", "17:30:00.000"))
+    restored = _app(_token(solved))
+    assert not restored.exception
+    assert _blocked(restored) == [(3, 780, 1050)]
+    _block(restored, ("Thứ 4", "07:00:00.000", "09:00:00.000"))  # the table didn't start empty
+    assert not restored.exception
+    assert _blocked(restored) == [(3, 780, 1050), (4, 420, 540)]
+
+
+def test_blocked_time_ending_before_it_starts_is_skipped(solved):
+    _block(solved, ("Thứ 2", "11:00:00.000", "09:00:00.000"))
+    assert not solved.exception
+    assert "Bỏ qua giờ bận Thứ 2 11:00-09:00" in _warnings(solved)
+    assert _blocked(solved) == []
+
+
+def test_unfinished_blocked_row_is_ignored(solved):
+    _block(solved, ("Thứ 2", "08:00:00.000", None), (None, None, None))
+    assert not solved.exception
+    assert _blocked(solved) == []
+
+
+def test_solver_avoids_a_blocked_day(solved):
+    day = sorted(_days(solved))[0]  # "T2"
+    _block(solved, (f"Thứ {day[1]}", "00:00:00.000", "23:55:00.000"))
+    solved.button(key="solve").click().run()
+    assert not solved.exception
+    assert day not in _days(solved)

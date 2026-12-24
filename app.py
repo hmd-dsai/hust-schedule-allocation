@@ -190,6 +190,18 @@ def to_minutes(t: time) -> int:
     return t.hour * 60 + t.minute
 
 
+def as_time(value) -> time | None:
+    # A column of the Giờ bận editor that starts empty has no type, so its new
+    # cells come back as text ("02:48:00.000") rather than times.
+    if isinstance(value, time):
+        return value
+    try:
+        stamp = pd.Timestamp(value)
+    except (ValueError, TypeError):
+        return None
+    return None if pd.isna(stamp) else stamp.time()
+
+
 # --- first run: seed widgets from the URL --------------------------------------
 
 semesters = catalog.list_semesters()
@@ -432,8 +444,8 @@ def section_label(course, class_id):
 
 blocked = []
 for row in blocked_df.itertuples(index=False):
-    day, start, end = row
-    if pd.isna(day) or pd.isna(start) or pd.isna(end):
+    day, start, end = row[0], as_time(row[1]), as_time(row[2])
+    if day not in DAY_BY_LABEL or start is None or end is None:
         continue
     if to_minutes(end) <= to_minutes(start):
         warn(f"Bỏ qua giờ bận {day} {start:%H:%M}-{end:%H:%M}: giờ kết thúc phải sau giờ bắt đầu.")
