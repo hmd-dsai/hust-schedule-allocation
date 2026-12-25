@@ -135,6 +135,20 @@ def _checked(state: UIState) -> UIState:
     return state
 
 
+def to_json(state: UIState) -> str:
+    """The same choices as the link, as a readable file."""
+    return json.dumps(state.to_dict(), ensure_ascii=False, indent=2)
+
+
+def from_json(text: str | bytes) -> UIState | None:
+    """None if the file isn't one of ours."""
+    try:
+        data = json.loads(text)
+    except (ValueError, UnicodeDecodeError):
+        return None
+    return UIState.from_dict(data) if isinstance(data, dict) else None
+
+
 def encode(state: UIState) -> str:
     raw = json.dumps(state.to_dict(), separators=(",", ":"), ensure_ascii=False).encode()
     return base64.urlsafe_b64encode(zlib.compress(raw, 9)).decode().rstrip("=")

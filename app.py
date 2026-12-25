@@ -2,8 +2,10 @@
 
     streamlit run app.py
 
-All choices live in the URL (?s=...), so a page can be bookmarked or sent to
-a friend. The core logic is in schedule_alloc/; this file is only the UI.
+Your choices are saved in the browser (a cookie) after every change, so the
+plain address always opens your latest schedule. A link with ?s=... holds a
+whole schedule to share: it opens read-only until "Dùng lịch này". The core
+logic is in schedule_alloc/; this file is only the UI.
 """
 from __future__ import annotations
 
@@ -26,12 +28,15 @@ from schedule_alloc.models import (
 )
 from schedule_alloc.validation import describe, is_error, schedule_issues
 from schedule_alloc.webstate import (
-    DAYS_CHOICES, EARLY_CHOICES, LATE_CHOICES, SESSION_CHOICES, CoursePick, UIState, decode, encode,
+    DAYS_CHOICES, EARLY_CHOICES, LATE_CHOICES, SESSION_CHOICES, CoursePick, UIState, decode, encode, from_json,
+    to_json,
 )
 
 MAX_TIME_PER_ROUND = 10  # seconds; one server process is shared by every user
 HISTORY = 50  # changes that can be undone
 UPLOAD = "__upload__"
+COOKIE = "lich"  # the saved schedule: the same token as a shared link
+COOKIE_DAYS = 400  # the longest browsers keep a cookie
 CONTACT = "hoangminhduc.als@gmail.com"
 DAY_LABELS = {2: "Thứ 2", 3: "Thứ 3", 4: "Thứ 4", 5: "Thứ 5", 6: "Thứ 6", 7: "Thứ 7", 8: "Chủ nhật"}
 DAY_BY_LABEL = {v: k for k, v in DAY_LABELS.items()}
@@ -49,6 +54,7 @@ ASSETS = Path(__file__).parent / "schedule_alloc" / "assets"
 TOUR_JS = (ASSETS / "tour.js").read_text(encoding="utf-8")
 
 st.set_page_config(page_title="Xếp lịch học HUST", page_icon=":material/calendar_month:", layout="wide")
+ss = st.session_state
 # Slanted like the timetable's pins (in Đổi lớp; the table draws its icons itself and can't).
 # The tour's own CSS too: it draws over the page, outside its component.
 st.html('<style>[aria-label="push_pin icon"] { transform: rotate(45deg); }\n'
@@ -72,9 +78,16 @@ def plain(text: str) -> str:
 # in grid.js). Not while typing, where they belong to the text, except Ctrl/⌘+Enter.
 # Streamlit's own button shortcuts fire while typing too, and write the key on
 # the button.
-# It also runs the guided tour (tour.js).
+# It also runs the guided tour (tour.js) and saves the schedule in a cookie,
+# which the page reads when it opens (st.context.cookies).
 page_keys = st.components.v2.component("page_keys", html="", js=TOUR_JS + """
+function save({ cookie, save, days }) {
+  if (!save || document.cookie.split('; ').includes(`${cookie}=${save}`)) return;
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${cookie}=${save}; path=/; max-age=${days * 86400}; SameSite=Lax${secure}`;
+}
 export default function ({ data }) {
+  save(data);
   tourUpdate(data);
   const onKey = (e) => {
     const target = e.composedPath()[0];
@@ -143,212 +156,23 @@ TOUR = [
      "text": "Thời khóa biểu. Di chuột hoặc chạm vào một lớp để đổi lớp, ghim hoặc bỏ môn.<br>"
              "Xem <b>Cả kỳ</b> hoặc <b>Theo tuần</b>."},
     {"target": ".st-key-register", "text": "Sao chép mã lớp để đăng ký."},
+    {"target": ".st-key-share",
+     "text": "Lịch được lưu tự động trên trình duyệt này. Bấm <b>Chia sẻ</b> để lấy đường link gửi bạn bè."},
     {"target": ".st-key-guide", "text": "Bấm vào đây để xem lại hướng dẫn này."},
 ]
 
 
 def tour_steps() -> list[dict]:
     # Once there's a schedule, Xếp lịch is only shown: pressing it would undo the
-    # hand edits of someone who reopened the tour.
-    return [{k: v for k, v in s.items() if k != "wait"} if s["target"] == ".st-key-solve" and ss.get("solved")
-            else s for s in TOUR]
+    # hand edits of someone who reopened the tour. A shared schedule can't be
+    # changed at all, so nothing is waited for.
+    def waits(step):
+        return not ss.get("viewing") and not (step["target"] == ".st-key-solve" and ss.get("solved"))
+    return [s if waits(s) else {k: v for k, v in s.items() if k != "wait"} for s in TOUR]
 
 
 def start_tour() -> None:
     ss.tour = ss.get("tour", 0) + 1
-
-
-def footer() -> None:
-    st.divider()
-    with st.container(horizontal=True, horizontal_alignment="center"):
-        st.link_button(f"Góp ý, báo lỗi: {CONTACT}", f"mailto:{CONTACT}?subject={quote('Xếp lịch học HUST')}",
-                       icon=":material/mail:", type="tertiary")
-        st.button("Hướng dẫn", key="guide", icon=":material/help:", type="tertiary", on_click=start_tour)
-        if st.button("Phím tắt", key="shortcuts", icon=":material/keyboard:", type="tertiary"):
-            shortcuts_dialog()
-    page_keys(key="page_keys", data={"tour": ss.get("tour", 0), "steps": tour_steps(),
-                                     "primary": st.get_option("theme.primaryColor")})
-
-
-def stop() -> None:
-    """Ends the page early, still with its footer."""
-    footer()
-    st.stop()
-
-
-# --- data --------------------------------------------------------------------
-
-@st.cache_resource(show_spinner="Đang đọc thời khóa biểu...", max_entries=10)
-def _load_path(path: str, mtime: float, semester: str) -> Timetable:
-    return timetable.load(path, expect_semester=semester)
-
-
-def load_published(info: catalog.SemesterInfo) -> Timetable:
-    # Keyed on the file's mtime too, so replacing the file during registration
-    # season is picked up without restarting the app.
-    return _load_path(info.timetable_path, os.path.getmtime(info.timetable_path), info.semester)
-
-
-@st.cache_resource(show_spinner="Đang đọc file tải lên...", max_entries=5)
-def load_uploaded(data: bytes, name: str) -> Timetable:
-    return timetable.load(io.BytesIO(data), filename=name)
-
-
-def to_time(minutes: int) -> time:
-    return time(minutes // 60, minutes % 60)
-
-
-def to_minutes(t: time) -> int:
-    return t.hour * 60 + t.minute
-
-
-def as_time(value) -> time | None:
-    # A column of the Giờ bận editor that starts empty has no type, so its new
-    # cells come back as text ("02:48:00.000") rather than times.
-    if isinstance(value, time):
-        return value
-    try:
-        stamp = pd.Timestamp(value)
-    except (ValueError, TypeError):
-        return None
-    return None if pd.isna(stamp) else stamp.time()
-
-
-# --- first run: seed widgets from the URL --------------------------------------
-
-semesters = catalog.list_semesters()
-semester_by_code = {m.semester: m for m in semesters}
-
-if "seeded" not in st.session_state:
-    url_state = decode(st.query_params.get("s", ""))
-    if st.query_params.get("s") and url_state is None:
-        st.toast("Không đọc được liên kết, đã dùng cài đặt mặc định.")
-    s = url_state or UIState()
-    ss = st.session_state
-    ss.semester = s.semester if s.semester in [*semester_by_code, UPLOAD] \
-        else (semesters[0].semester if semesters else UPLOAD)
-    ss.courses = [c.course_id for c in s.courses]
-    for c in s.courses:
-        ss[f"req::{c.course_id}"] = c.required
-        ss[f"pin::{c.course_id}"] = list(c.pinned)
-    ss.credits = tuple(min(max(c, MIN_CREDITS), MAX_CREDITS) for c in (s.min_credits, s.max_credits))
-    ss.restore = s.chosen  # shown once the timetable is loaded
-    for key, name in PREFS.items():
-        ss[key] = getattr(s, name)
-    ss.blocked_init = pd.DataFrame(
-        [{"Ngày": DAY_LABELS.get(d, "Thứ 2"), "Từ": to_time(a), "Đến": to_time(b)} for d, a, b in s.blocked],
-        columns=["Ngày", "Từ", "Đến"],
-    )
-    ss.seeded = True
-
-ss = st.session_state
-
-
-# --- sidebar: semester, credits, blocked times ---------------------------------
-
-with st.sidebar:
-    st.header("Kỳ học")
-    st.selectbox(
-        "Thời khóa biểu", [*semester_by_code, UPLOAD], key="semester",
-        format_func=lambda k: "Tải file khác lên..." if k == UPLOAD else semester_by_code[k].label,
-    )
-
-    tt: Timetable | None = None
-    if ss.semester == UPLOAD:
-        up = st.file_uploader("File TKB từ HUST (.xlsx / .csv)", type=["xlsx", "csv"])
-        anchor = st.date_input(
-            "Ngày bắt đầu tuần 1",
-            value=semesters[0].week_1_start if semesters else date.today(), format="DD/MM/YYYY",
-            help="Thứ 2 của 'Tuần 1' trong Khung kế hoạch năm học (dùng để đổi số tuần sang ngày).",
-        )
-        if up is not None:
-            try:
-                tt = load_uploaded(up.getvalue(), up.name)
-            except timetable.TimetableError as e:
-                fail(f"Không dùng được file này: {describe(e.issue, 'vi')}")
-    else:
-        info = semester_by_code[ss.semester]
-        anchor = info.week_1_start
-        try:
-            tt = load_published(info)
-        except timetable.TimetableError as e:
-            fail(f"TKB này đang bị lỗi: {describe(e.issue, 'vi')}")
-
-    st.header("Tín chỉ")
-    st.slider("Tổng tín chỉ", MIN_CREDITS, MAX_CREDITS, key="credits")
-
-    st.header("Giờ bận")
-    blocked_df = st.data_editor(
-        ss.blocked_init, key="blocked_editor", num_rows="dynamic", hide_index=True,
-        column_config={
-            "Ngày": st.column_config.SelectboxColumn(options=list(DAY_LABELS.values()), required=True),
-            "Từ": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
-            "Đến": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
-        },
-    )
-
-    def any_or_time(minutes):
-        return "Sao cũng được" if minutes is None else mins_to_time(minutes)
-
-    with st.container(key="prefs"):  # the tour's target
-        st.header("Tùy chọn xếp lịch")
-        st.radio("Số ngày lên trường", DAYS_CHOICES, key="pref_days", format_func=DAYS_TEXT.get)
-        st.radio("Buổi học", SESSION_CHOICES, key="pref_session", format_func=SESSION_TEXT.get)
-        st.selectbox("Tránh học trước", [None, *EARLY_CHOICES], key="pref_early", format_func=any_or_time)
-        st.selectbox("Tránh học sau", [None, *LATE_CHOICES], key="pref_late", format_func=any_or_time)
-        st.checkbox("Nghỉ trưa ít nhất 1 tiếng", key="pref_lunch")
-        st.checkbox("Học liền, ít giờ trống", key="pref_idle")
-        st.checkbox("Không học quá 4 tiếng một buổi", key="pref_long")
-        st.checkbox("Gom các lớp GDTC vào cùng buổi", key="pref_pe")
-        st.multiselect("Ngày muốn nghỉ", list(DAY_LABELS), key="pref_free", format_func=DAY_LABELS.get,
-                       placeholder="Chọn ngày", select_all=False)
-
-
-# --- main ---------------------------------------------------------------------------
-
-st.title("Xếp lịch học HUST")
-
-if tt is None:
-    st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu." if ss.semester == UPLOAD
-            else "Chọn kỳ khác hoặc tải file thời khóa biểu lên ở thanh bên.")
-    stop()
-
-for issue in tt.issues:
-    if issue.course_id is None:  # about the file as a whole
-        warn(f"TKB {tt.semester}: {describe(issue, 'vi')}")
-
-missing = [c for c in ss.courses if c not in tt.courses or not tt.courses[c].sections]
-if missing:
-    warn(f"Không có trong TKB {tt.semester}, đã bỏ: {', '.join(missing)}")
-    ss.courses = [c for c in ss.courses if c not in missing]
-
-if ss.get("chosen_for") != tt.semester:  # another timetable: its classes are different
-    ss.chosen, ss.solved, ss.chosen_for = (), False, tt.semester
-    ss.undo_stack, ss.redo_stack = [], []
-
-for cid in ss.courses:
-    ss.setdefault(f"req::{cid}", True)
-    valid = {s.class_id for s in tt.courses[cid].sections}
-    pins = ss.setdefault(f"pin::{cid}", [])
-    gone = [p for p in pins if p not in valid]
-    if gone:
-        # e.g. a shared link from before the timetable was updated
-        reasons = {"cancelled": "đã bị huỷ", "bad_time": "có thời gian không hợp lệ"}
-        out = tt.excluded(cid)
-        for p in gone:
-            why = reasons.get(out.get(p), "không còn trong TKB này")
-            warn(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
-        ss[f"pin::{cid}"] = [p for p in pins if p in valid]
-
-
-def requests() -> list:
-    return [CourseRequest(c, ss[f"req::{c}"], tuple(ss[f"pin::{c}"])) for c in ss.courses]
-
-
-def selected():
-    """The courses as the solver and the editing functions see them, from the
-    current choices. Callbacks run before the page, so they call this too."""
-    return selection.select(tt, requests())[0]
 
 
 def edited() -> None:
@@ -402,6 +226,288 @@ def redo():
 
 
 @undoable
+def start_over():
+    """Bắt đầu lại: no courses, no schedule. The sidebar's settings stay."""
+    restore(((), (), (), False))
+
+
+# --- which schedule is shown: your own (saved) or a shared one (read-only) ----
+
+def seed(s: UIState) -> None:
+    """Shows these choices as on opening the page: everything is replaced, and
+    the undo history starts again."""
+    for key in [k for k in ss if k.startswith(("req::", "pin::"))]:
+        del ss[key]
+    ss.semester = s.semester if s.semester in [*semester_by_code, UPLOAD] \
+        else (semesters[0].semester if semesters else UPLOAD)
+    ss.courses = [c.course_id for c in s.courses]
+    for c in s.courses:
+        ss[f"req::{c.course_id}"] = c.required
+        ss[f"pin::{c.course_id}"] = list(c.pinned)
+    ss.credits = tuple(min(max(c, MIN_CREDITS), MAX_CREDITS) for c in (s.min_credits, s.max_credits))
+    for key, name in PREFS.items():
+        ss[key] = getattr(s, name)
+    ss.blocked_init = pd.DataFrame(
+        [{"Ngày": DAY_LABELS.get(d, "Thứ 2"), "Từ": to_time(a), "Đến": to_time(b)} for d, a, b in s.blocked],
+        columns=["Ngày", "Từ", "Đến"],
+    )
+    ss.blocked_rev = ss.get("blocked_rev", -1) + 1  # a new Giờ bận editor, without the old one's edits
+    ss.chosen, ss.solved, ss.restore = (), False, s.chosen  # restore: shown once the timetable is loaded
+    ss.chosen_for = None  # the page then starts this timetable afresh
+    ss.undo_stack, ss.redo_stack = [], []
+    ss.dialog = None
+    edited()
+
+
+def use_shared() -> None:
+    """Dùng lịch này: the shared schedule becomes yours (and is saved)."""
+    ss.viewing, ss.link = False, None
+
+
+@st.dialog("Dùng lịch này?")
+def confirm_use_shared() -> None:
+    st.markdown("Lịch đang lưu của bạn sẽ được thay bằng lịch này.")
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        if st.button("Hủy", key="cancel_shared"):
+            st.rerun()  # closes the dialog
+        if st.button("Dùng lịch này", key="confirm_shared", type="primary"):
+            use_shared()
+            st.rerun()  # the whole page, now yours
+
+
+def back_to_mine() -> None:
+    seed(decode(ss.saved or "") or UIState())
+    ss.viewing, ss.link = False, None
+
+
+def open_file() -> None:
+    """A schedule file opens like a shared link: to look at, until Dùng lịch này."""
+    f = ss.get("open_file")
+    s = from_json(f.getvalue()) if f is not None else None
+    ss.open_error = f is not None and s is None
+    if s is not None:
+        seed(s)
+        ss.viewing, ss.link, ss.opened = True, encode(s), True
+
+
+@st.dialog("Mở file lịch")
+def open_dialog() -> None:
+    st.file_uploader("File lịch (.json)", type=["json"], key="open_file", on_change=open_file)
+    if ss.get("open_error"):
+        fail("Không đọc được file này.")
+    if ss.pop("opened", False):
+        st.rerun()  # the whole page, which closes the dialog
+
+
+def footer() -> None:
+    st.divider()
+    with st.container(horizontal=True, horizontal_alignment="center"):
+        st.download_button(
+            "Lưu file lịch", to_json(current) if current else "", key="save_file", icon=":material/download:",
+            type="tertiary", file_name=f"lich-hoc-{tt.semester}.json" if current else None,
+            mime="application/json", on_click="ignore", disabled=not (current and current.courses))
+        if st.button("Mở file lịch", key="open", icon=":material/upload_file:", type="tertiary"):
+            ss.open_error = False
+            open_dialog()
+        if not ss.viewing:
+            st.button("Bắt đầu lại", key="start_over", icon=":material/restart_alt:", type="tertiary",
+                      on_click=start_over, disabled=not ss.courses)
+        st.link_button(f"Góp ý, báo lỗi: {CONTACT}", f"mailto:{CONTACT}?subject={quote('Xếp lịch học HUST')}",
+                       icon=":material/mail:", type="tertiary")
+        st.button("Hướng dẫn", key="guide", icon=":material/help:", type="tertiary", on_click=start_tour)
+        if st.button("Phím tắt", key="shortcuts", icon=":material/keyboard:", type="tertiary"):
+            shortcuts_dialog()
+    page_keys(key="page_keys", data={"tour": ss.get("tour", 0), "steps": tour_steps(),
+                                     "primary": st.get_option("theme.primaryColor"), "viewing": ss.viewing,
+                                     "cookie": COOKIE, "days": COOKIE_DAYS,
+                                     "save": None if ss.viewing else ss.saved})
+
+
+def stop() -> None:
+    """Ends the page early, still with its footer."""
+    footer()
+    st.stop()
+
+
+# --- data --------------------------------------------------------------------
+
+@st.cache_resource(show_spinner="Đang đọc thời khóa biểu...", max_entries=10)
+def _load_path(path: str, mtime: float, semester: str) -> Timetable:
+    return timetable.load(path, expect_semester=semester)
+
+
+def load_published(info: catalog.SemesterInfo) -> Timetable:
+    # Keyed on the file's mtime too, so replacing the file during registration
+    # season is picked up without restarting the app.
+    return _load_path(info.timetable_path, os.path.getmtime(info.timetable_path), info.semester)
+
+
+@st.cache_resource(show_spinner="Đang đọc file tải lên...", max_entries=5)
+def load_uploaded(data: bytes, name: str) -> Timetable:
+    return timetable.load(io.BytesIO(data), filename=name)
+
+
+def to_time(minutes: int) -> time:
+    return time(minutes // 60, minutes % 60)
+
+
+def to_minutes(t: time) -> int:
+    return t.hour * 60 + t.minute
+
+
+def as_time(value) -> time | None:
+    # A column of the Giờ bận editor that starts empty has no type, so its new
+    # cells come back as text ("02:48:00.000") rather than times.
+    if isinstance(value, time):
+        return value
+    try:
+        stamp = pd.Timestamp(value)
+    except (ValueError, TypeError):
+        return None
+    return None if pd.isna(stamp) else stamp.time()
+
+
+# --- first run: a shared link (?s=), else the schedule saved in this browser ----
+
+semesters = catalog.list_semesters()
+semester_by_code = {m.semester: m for m in semesters}
+current: UIState | None = None  # the page's choices, once known: for Lưu file lịch
+
+if "seeded" not in ss:
+    link = st.query_params.get("s", "")
+    shared = decode(link)
+    if link and shared is None:
+        st.toast("Không đọc được liên kết này.")
+    ss.saved = st.context.cookies.get(COOKIE)  # kept while a shared schedule is shown
+    ss.viewing, ss.link = shared is not None, link if shared else None
+    seed(shared or decode(ss.saved or "") or UIState())
+    ss.seeded = True
+
+viewing = ss.viewing  # a shared schedule: nothing can be changed until Dùng lịch này
+
+
+# --- sidebar: semester, credits, blocked times ---------------------------------
+
+with st.sidebar:
+    st.header("Kỳ học")
+    st.selectbox(
+        "Thời khóa biểu", [*semester_by_code, UPLOAD], key="semester", disabled=viewing,
+        format_func=lambda k: "Tải file khác lên..." if k == UPLOAD else semester_by_code[k].label,
+    )
+
+    tt: Timetable | None = None
+    if ss.semester == UPLOAD:
+        up = st.file_uploader("File TKB từ HUST (.xlsx / .csv)", type=["xlsx", "csv"])
+        anchor = st.date_input(
+            "Ngày bắt đầu tuần 1",
+            value=semesters[0].week_1_start if semesters else date.today(), format="DD/MM/YYYY",
+            help="Thứ 2 của 'Tuần 1' trong Khung kế hoạch năm học (dùng để đổi số tuần sang ngày).",
+        )
+        if up is not None:
+            try:
+                tt = load_uploaded(up.getvalue(), up.name)
+            except timetable.TimetableError as e:
+                fail(f"Không dùng được file này: {describe(e.issue, 'vi')}")
+    else:
+        info = semester_by_code[ss.semester]
+        anchor = info.week_1_start
+        try:
+            tt = load_published(info)
+        except timetable.TimetableError as e:
+            fail(f"TKB này đang bị lỗi: {describe(e.issue, 'vi')}")
+
+    st.header("Tín chỉ")
+    st.slider("Tổng tín chỉ", MIN_CREDITS, MAX_CREDITS, key="credits", disabled=viewing)
+
+    st.header("Giờ bận")
+    blocked_df = st.data_editor(
+        ss.blocked_init, key=f"blocked_editor_{ss.blocked_rev}", num_rows="fixed" if viewing else "dynamic",
+        hide_index=True, disabled=viewing,
+        column_config={
+            "Ngày": st.column_config.SelectboxColumn(options=list(DAY_LABELS.values()), required=True),
+            "Từ": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
+            "Đến": st.column_config.TimeColumn(format="HH:mm", step=300, required=True),
+        },
+    )
+
+    def any_or_time(minutes):
+        return "Sao cũng được" if minutes is None else mins_to_time(minutes)
+
+    with st.container(key="prefs"):  # the tour's target
+        st.header("Tùy chọn xếp lịch")
+        off = {"disabled": viewing}
+        st.radio("Số ngày lên trường", DAYS_CHOICES, key="pref_days", format_func=DAYS_TEXT.get, **off)
+        st.radio("Buổi học", SESSION_CHOICES, key="pref_session", format_func=SESSION_TEXT.get, **off)
+        st.selectbox("Tránh học trước", [None, *EARLY_CHOICES], key="pref_early", format_func=any_or_time, **off)
+        st.selectbox("Tránh học sau", [None, *LATE_CHOICES], key="pref_late", format_func=any_or_time, **off)
+        st.checkbox("Nghỉ trưa ít nhất 1 tiếng", key="pref_lunch", **off)
+        st.checkbox("Học liền, ít giờ trống", key="pref_idle", **off)
+        st.checkbox("Không học quá 4 tiếng một buổi", key="pref_long", **off)
+        st.checkbox("Gom các lớp GDTC vào cùng buổi", key="pref_pe", **off)
+        st.multiselect("Ngày muốn nghỉ", list(DAY_LABELS), key="pref_free", format_func=DAY_LABELS.get,
+                       placeholder="Chọn ngày", select_all=False, **off)
+
+
+# --- main ---------------------------------------------------------------------------
+
+with st.container(horizontal=True, vertical_alignment="center"):
+    st.title("Xếp lịch học HUST")
+    share = st.container(key="share", width="content")  # Chia sẻ, once there's a schedule to share
+
+if viewing:
+    with st.container(horizontal=True, vertical_alignment="center", key="shared"):
+        st.info("Bạn đang xem lịch được chia sẻ.")
+        # Asked first only when there's a saved schedule to lose.
+        if st.button("Dùng lịch này", key="use_shared", type="primary",
+                     on_click=None if ss.saved else use_shared):
+            confirm_use_shared()
+        if ss.saved:
+            st.button("Về lịch của tôi", key="back_to_mine", on_click=back_to_mine)
+
+if tt is None:
+    st.info("Tải file thời khóa biểu lên ở thanh bên để bắt đầu." if ss.semester == UPLOAD
+            else "Chọn kỳ khác hoặc tải file thời khóa biểu lên ở thanh bên.")
+    stop()
+
+for issue in tt.issues:
+    if issue.course_id is None:  # about the file as a whole
+        warn(f"TKB {tt.semester}: {describe(issue, 'vi')}")
+
+missing = [c for c in ss.courses if c not in tt.courses or not tt.courses[c].sections]
+if missing:
+    warn(f"Không có trong TKB {tt.semester}, đã bỏ: {', '.join(missing)}")
+    ss.courses = [c for c in ss.courses if c not in missing]
+
+if ss.get("chosen_for") != tt.semester:  # another timetable: its classes are different
+    ss.chosen, ss.solved, ss.chosen_for = (), False, tt.semester
+    ss.undo_stack, ss.redo_stack = [], []
+
+for cid in ss.courses:
+    ss.setdefault(f"req::{cid}", True)
+    valid = {s.class_id for s in tt.courses[cid].sections}
+    pins = ss.setdefault(f"pin::{cid}", [])
+    gone = [p for p in pins if p not in valid]
+    if gone:
+        # e.g. a shared link from before the timetable was updated
+        reasons = {"cancelled": "đã bị huỷ", "bad_time": "có thời gian không hợp lệ"}
+        out = tt.excluded(cid)
+        for p in gone:
+            why = reasons.get(out.get(p), "không còn trong TKB này")
+            warn(f"{cid}: lớp đã ghim {p} {why}, đã bỏ ghim.")
+        ss[f"pin::{cid}"] = [p for p in pins if p in valid]
+
+
+def requests() -> list:
+    return [CourseRequest(c, ss[f"req::{c}"], tuple(ss[f"pin::{c}"])) for c in ss.courses]
+
+
+def selected():
+    """The courses as the solver and the editing functions see them, from the
+    current choices. Callbacks run before the page, so they call this too."""
+    return selection.select(tt, requests())[0]
+
+
+@undoable
 
 def add_course():
     cid, ss.add = ss.add, None
@@ -452,11 +558,12 @@ course_ids = [c for c in sorted(tt.courses) if tt.courses[c].sections and c not 
 with st.container(horizontal=True, vertical_alignment="bottom"):
     st.selectbox(
         "Thêm môn", course_ids, key="add", index=None, on_change=add_course,
-        placeholder="Gõ mã hoặc tên môn...", width="stretch",
+        placeholder="Gõ mã hoặc tên môn...", width="stretch", disabled=viewing,
         format_func=lambda cid: f"{cid} — {tt.courses[cid].name} ({tt.courses[cid].credits} TC)",
     )
-    history = st.container(horizontal=True, width="content", gap="xxsmall")  # filled once the page has solved
-    solve_clicked = st.button("Xếp lịch", key="solve", type="primary", disabled=not ss.courses)
+    # Filled once the page has solved. Empty while viewing: the history starts with each schedule.
+    history = st.container(horizontal=True, width="content", gap="xxsmall")
+    solve_clicked = st.button("Xếp lịch", key="solve", type="primary", disabled=viewing or not ss.courses)
 
 
 def section_label(course, class_id):
@@ -543,14 +650,20 @@ with history:
               disabled=not ss.redo_stack)
 
 
-# --- current state -> URL -----------------------------------------------------------
+# --- current state -> the saved schedule (own) or the address (shared) -------------
 
 chosen = ss.chosen
 # A lecture is left out: it comes back with its BT.
 state.chosen = render.registration_codes(Schedule(chosen), courses)
+current = state
 token = encode(state)
-if st.query_params.get("s") != token:
-    st.query_params["s"] = token
+if viewing:
+    if st.query_params.get("s") != ss.link:  # e.g. a file just opened
+        st.query_params["s"] = ss.link
+else:
+    if "s" in st.query_params:  # your own schedule: the plain address always opens it
+        del st.query_params["s"]
+    ss.saved = token  # written to the cookie by page_keys
 
 
 # --- the course table -------------------------------------------------------------------
@@ -662,13 +775,23 @@ def course_table():
         credited.add(cid)
     df = pd.DataFrame(rows)
     button = st.column_config.ButtonColumn
-    st.dataframe(
-        df, hide_index=True, width="stretch", height="content", placeholder="",
-        column_config={
+    if viewing:  # a shared schedule: plain ticks, nothing to press
+        df = df.drop(columns=["pencil", "button"])
+        for column, on in (("Bắt buộc", REQUIRED), ("Ghim", PINNED)):
+            # NaN where the row has no tick at all: kept empty (nullable), not shown as an empty box.
+            df[column] = pd.array([None if pd.isna(v) else v == on for v in df[column]], dtype="boolean")
+        ticks = {"Bắt buộc": st.column_config.CheckboxColumn(), "Ghim": st.column_config.CheckboxColumn()}
+    else:
+        ticks = {
             "pencil": button("Chọn lớp", key="table_pencil", on_click=table_pencil, type="tertiary", width=70, pinned=True),
             "button": button("Xóa HP", key="table_button", on_click=table_button, type="tertiary", width=70, pinned=True),
             "Bắt buộc": button(key="table_required", on_click=table_required, type="tertiary"),
             "Ghim": button(key="table_pin", on_click=table_pin, type="tertiary"),
+        }
+    st.dataframe(
+        df, hide_index=True, width="stretch", height="content", placeholder="",
+        column_config={
+            **ticks,
             "TC": st.column_config.TextColumn(width=40, alignment="center"),
             "Thứ": st.column_config.TextColumn(width=50),
             "Phòng": st.column_config.TextColumn(width=130),
@@ -694,6 +817,8 @@ def grid_action():
 
 
 # Streamlit's own copy button only shows on hover, at the far right, and in English.
+# data.text is copied as is; data.link (?s=...) is added to the page's address,
+# outside Community Cloud's frame (which has the same origin), on one line.
 copy_box = st.components.v2.component(
     "copy_box",
     html="""<div class="box"><button title="Sao chép" aria-label="Sao chép">
@@ -709,7 +834,8 @@ svg { width: 1em; height: 1em; fill: currentColor; }
 .copied .tick { display: block; }
 button.copied { color: #1a9c4b; animation: flash 0.6s ease-out; }
 @keyframes flash { from { background: #7be3a0; } to { background: transparent; } }
-code { font-family: var(--st-code-font); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+code { min-width: 0; font-family: var(--st-code-font); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.line code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 """,
     js="""
 async function copy(text) {
@@ -723,12 +849,23 @@ async function copy(text) {
   area.remove();
   if (!ok) throw new Error('copy failed');
 }
+function pageAddress() {
+  for (const w of [window.top, window]) {
+    try {
+      const { origin, pathname } = w.location;
+      if (origin && origin !== 'null') return origin + pathname;
+    } catch {}  // a frame of another site: its address can't be read
+  }
+  return '';
+}
 export default function ({ data, parentElement }) {
   const button = parentElement.querySelector('button');
+  const text = data.link ? pageAddress() + data.link : data.text;
   let timer;
-  parentElement.querySelector('code').textContent = data.text;
+  parentElement.querySelector('.box').classList.toggle('line', !!data.link);
+  parentElement.querySelector('code').textContent = text;
   button.onclick = async () => {
-    await copy(data.text);  // the tick only shows if this worked
+    await copy(text);  // the tick only shows if this worked
     button.classList.add('copied');
     clearTimeout(timer);
     timer = setTimeout(() => button.classList.remove('copied'), 1500);
@@ -794,6 +931,9 @@ if chosen:
     with st.container(key="register"):  # the keys of these containers are the tour's targets
         st.markdown("**Mã lớp để đăng ký**")
         copy_box(key="codes", data={"text": ", ".join(state.chosen)})
+    with share, st.popover("Chia sẻ", icon=":material/share:"), st.container(width=440):
+        st.markdown("**Chia sẻ thời khóa biểu**")
+        copy_box(key="link", data={"link": f"?s={token}"})
 
 with st.container(key="courses"):
     course_table()
@@ -801,7 +941,7 @@ with st.container(key="courses"):
 if chosen:
     choosing = ss.get("choosing") and render.Choosing(*ss.choosing, class_options(*ss.choosing))
     pins = {p for c in ss.courses for p in ss[f"pin::{c}"]}
-    g = render.grid(sched, courses, anchor, errors, warnings, editable=True, choosing=choosing,
+    g = render.grid(sched, courses, anchor, errors, warnings, editable=not viewing, choosing=choosing,
                     semester=tt.semester, pinned=pins)
     with st.container(key="timetable"):
         timetable_grid(key="grid", data={"html": g.html, "weeks": g.weeks}, on_action_change=grid_action)

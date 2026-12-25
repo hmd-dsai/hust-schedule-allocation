@@ -12,15 +12,41 @@ APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 COURSES = ["SSH1121", "PH1120E", "IT2030"]  # 8 credits, from the 20261 fixture
 
 
+COOKIES = {}  # what the browser sends when the page opens: AppTest can't send cookies itself
+
+
+@pytest.fixture(autouse=True)
+def _cookies(monkeypatch):
+    from streamlit.runtime.context import ContextProxy
+    COOKIES.clear()
+    monkeypatch.setattr(ContextProxy, "cookies", property(lambda self: dict(COOKIES)))
+
+
 def _app(token=None):
-    at = AppTest.from_file(APP, default_timeout=60)
+    """Opens the page with this schedule saved in the browser (or none)."""
+    COOKIES.clear()
     if token:
-        at.query_params["s"] = token
+        COOKIES["lich"] = token
+    return AppTest.from_file(APP, default_timeout=60).run()
+
+
+def _link(token, saved=None):
+    """Opens a shared link, with `saved` in the browser."""
+    COOKIES.clear()
+    if saved:
+        COOKIES["lich"] = saved
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["s"] = token
     return at.run()
 
 
 def _token(at):
-    t = at.query_params["s"]
+    """The schedule saved in the browser after this run."""
+    return at.session_state.saved
+
+
+def _address(at):
+    t = at.query_params.get("s")
     return t[0] if isinstance(t, list) else t
 
 
@@ -56,9 +82,14 @@ def _component(at, name):
     return None
 
 
+def _copy_boxes(at):
+    return [json.loads(e.proto.json or e.proto.mixed.json) for e in at.main
+            if getattr(e, "type", "") == "bidi_component" and e.proto.component_name == "copy_box"]
+
+
 def _codes(at):
-    box = _component(at, "copy_box")
-    return box[1]["text"].split(", ") if box else []
+    box = next((b for b in _copy_boxes(at) if "text" in b), None)
+    return box["text"].split(", ") if box else []
 
 
 def _errors(at):
@@ -410,7 +441,13 @@ def test_x_removes_a_course_and_its_settings(picked):
     assert picked.session_state["req::PH1120E"] is True
 
 
-def test_bad_link_falls_back_to_defaults():
+def test_bad_link_opens_the_saved_schedule(picked):
+    at = _link("garbage!!", saved=_token(picked))
+    assert not at.exception and not at.session_state.viewing
+    assert at.session_state.courses == COURSES and _address(at) is None
+
+
+def test_bad_saved_schedule_falls_back_to_defaults():
     at = _app("garbage!!")
     assert not at.exception
     assert at.session_state.courses == []
@@ -519,7 +556,7 @@ def test_solving_can_be_undone():
 
 def _block(at, *rows):
     """Add rows to Giờ bận as the browser sends them: times as text."""
-    editor = next(d for d in at.sidebar.dataframe if d.proto.id.endswith("-blocked_editor"))
+    editor = next(d for d in at.sidebar.dataframe if re.search(r"-blocked_editor_\d+$", d.proto.id))
     edits = {"edited_rows": {}, "deleted_rows": [],
              "added_rows": [{"Ngày": day, "Từ": start, "Đến": end} for day, start, end in rows]}
     return _send(at, id=editor.proto.id, string_value=json.dumps(edits))
@@ -625,3 +662,138 @@ def test_choices_survive_a_shared_link(picked):
     assert (restored.session_state.pref_days, restored.session_state.pref_early,
             restored.session_state.pref_lunch, restored.session_state.pref_free) == ("spread", None, False, [7])
     assert restored.session_state.pref_session == "any"  # untouched: the default
+
+
+# --- the saved schedule and shared links ---------------------------------------------
+
+def _mine():
+    """Another schedule, saved in the browser."""
+    at = _app()
+    _add(at, "IT2030")
+    return _token(at)
+
+
+def test_the_schedule_is_saved_and_reopens(solved):
+    assert _address(solved) is None  # your own: the plain address
+    assert _tour(solved)["save"] == _token(solved) and _tour(solved)["cookie"] == "lich"
+    restored = _app(_token(solved))
+    assert not restored.exception and not restored.session_state.viewing
+    assert _codes(restored) == _codes(solved) and restored.session_state.courses == COURSES
+    assert restored.button(key="undo").disabled  # the history isn't saved
+
+
+def test_a_shared_link_is_read_only(solved):
+    link, mine = _token(solved), _mine()
+    at = _link(link, saved=mine)
+    assert not at.exception and at.session_state.viewing
+    assert _codes(at) == _codes(solved) and _address(at) == link
+    assert _token(at) == mine and _tour(at)["save"] is None  # yours stays saved
+    assert at.selectbox(key="add").disabled and at.button(key="solve").disabled
+    assert at.slider(key="credits").disabled and at.selectbox(key="semester").disabled
+    assert all(r.disabled for r in at.radio) and all(c.disabled for c in at.checkbox)
+    assert at.button(key="undo").disabled and at.button(key="redo").disabled
+    table = _table(at)
+    assert "pencil" not in table and "button" not in table
+    assert set(table["Bắt buộc"].dropna()) == {True}
+    assert 'act="edit"' not in _grid_html(at) and 'act="remove"' not in _grid_html(at)
+    assert not [b for b in at.button if b.key == "start_over"]
+    assert {"link": f"?s={link}"} in _copy_boxes(at)  # Chia sẻ works here too
+    assert all("wait" not in s for s in _tour(at)["steps"])
+
+
+def test_using_a_shared_schedule_makes_it_yours(solved):
+    link = _token(solved)
+    at = _link(link, saved=_mine())
+    at.button(key="use_shared").click().run()
+    assert at.session_state.viewing  # asked first: yours would be replaced
+    assert "Lịch đang lưu của bạn sẽ được thay bằng lịch này." in "\n".join(m.value for m in at.markdown)
+    at.button(key="confirm_shared").click().run()
+    assert not at.session_state.viewing and _address(at) is None
+    assert _tour(at)["save"] == _token(at) and decode_courses(_token(at)) == COURSES
+    assert at.button(key="undo").disabled
+    _click(at, "button", "IT2030")  # editing works again
+    assert at.session_state.courses == ["SSH1121", "PH1120E"] and not at.button(key="undo").disabled
+
+
+def test_using_a_shared_schedule_can_be_cancelled(solved):
+    mine = _mine()
+    at = _link(_token(solved), saved=mine)
+    at.button(key="use_shared").click().run()
+    at.button(key="cancel_shared").click().run()
+    assert not at.exception and at.session_state.viewing and _token(at) == mine
+    assert not [b for b in at.button if b.key == "confirm_shared"]  # the dialog is closed
+
+
+def test_nothing_saved_uses_a_shared_schedule_at_once(solved):
+    at = _link(_token(solved))
+    at.button(key="use_shared").click().run()
+    assert not at.session_state.viewing and at.session_state.courses == COURSES
+
+
+def test_back_to_your_own_schedule(solved):
+    mine = _mine()
+    at = _link(_token(solved), saved=mine)
+    at.button(key="back_to_mine").click().run()
+    assert not at.exception and not at.session_state.viewing and _address(at) is None
+    assert at.session_state.courses == ["IT2030"] and _token(at) == mine
+    assert at.button(key="undo").disabled and at.button(key="redo").disabled
+    assert not at.slider(key="credits").disabled
+
+
+def test_every_link_opens_read_only(solved):
+    t = _token(solved)
+    at = _link(t, saved=t)  # even one of your own schedule
+    assert at.session_state.viewing
+    assert {"use_shared", "back_to_mine"} <= {b.key for b in at.button}
+    first = _link(t)  # nothing saved in this browser yet
+    assert first.session_state.viewing and "back_to_mine" not in {b.key for b in first.button}
+
+
+def test_start_over_can_be_undone(solved):
+    codes = _codes(solved)
+    solved.button(key="start_over").click().run()
+    assert solved.session_state.courses == [] and decode_courses(_token(solved)) == []
+    assert solved.session_state.credits == (8, 20)  # the settings stay
+    solved.button(key="undo").click().run()
+    assert solved.session_state.courses == COURSES and _codes(solved) == codes
+
+
+def test_an_undo_is_saved(solved):
+    _click(solved, "button", "IT2030")
+    assert decode_courses(_token(solved)) == ["SSH1121", "PH1120E"]
+    solved.button(key="undo").click().run()
+    assert decode_courses(_token(solved)) == COURSES
+
+
+def test_a_saved_file_opens_read_only(solved):
+    from schedule_alloc.webstate import decode, to_json
+    assert not solved.get("download_button")[0].proto.disabled
+    file = to_json(decode(_token(solved))).encode()
+    at = _app(_mine())
+    at.button(key="open").click().run()
+    at.file_uploader(key="open_file").upload("lich-hoc-20261.json", file, "application/json").run()
+    assert not at.exception and at.session_state.viewing
+    assert at.session_state.courses == COURSES and _codes(at) == _codes(solved)
+    assert _address(at) == at.session_state.link
+
+
+def test_a_bad_file_is_refused(picked):
+    picked.button(key="open").click().run()
+    picked.file_uploader(key="open_file").upload("x.json", b"not json", "application/json").run()
+    assert "Không đọc được file này." in _errors(picked)
+    assert not picked.session_state.viewing and picked.session_state.courses == COURSES
+
+
+def decode_courses(token):
+    from schedule_alloc.webstate import decode
+    return [c.course_id for c in decode(token).courses]
+
+
+def test_share_is_a_button_by_the_title():
+    at = _app()
+    assert not [b for b in _copy_boxes(at) if "link" in b]  # nothing to share yet
+    _add(at, "IT2030")  # fitted in at once: a schedule
+    title_row = next(b for b in at.main.children.values()
+                     if any(getattr(c, "type", "") == "title" for c in getattr(b, "children", {}).values()))
+    assert any("-share" in (getattr(c.proto, "id", "") or "") for c in title_row.children.values())
+    assert {"link": f"?s={_token(at)}"} in _copy_boxes(at)

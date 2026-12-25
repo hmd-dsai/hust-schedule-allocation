@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from schedule_alloc.models import MORNING, BlockedSlot, CourseRequest, Preferences
-from schedule_alloc.webstate import CoursePick, UIState, decode, encode
+from schedule_alloc.webstate import CoursePick, UIState, decode, encode, from_json, to_json
 
 
 def _state():
@@ -72,3 +72,14 @@ def test_choices_to_preferences():
     assert p.free_days == (7,)
     anything = replace(UIState(), days="any", session="any").preferences()
     assert (anything.unique_day_weight, anything.full_day_weight, anything.session) == (0, 0, "")
+
+
+def test_file_round_trip():
+    s = _state()
+    text = to_json(s)
+    assert "\n" in text and from_json(text) == s and from_json(text.encode()) == s
+
+
+def test_bad_files_give_none():
+    for text in ("", "not json", "[1, 2]", b"\xff\xfe"):
+        assert from_json(text) is None
