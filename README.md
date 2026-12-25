@@ -10,6 +10,8 @@ Tool xếp lịch học từ thời khóa biểu của Đại học Bách khoa H
 
 Sau đó bạn có thể đổi lớp, bỏ hoặc thêm lại môn ngay trên lịch, rồi copy mã lớp để đăng ký.
 
+Lịch được lưu tự động trên trình duyệt: lần sau mở trang là thấy ngay. Bấm Chia sẻ để lấy đường link gửi bạn bè (họ xem trước, rồi chọn Dùng lịch này), hoặc Lưu file lịch để mở ở máy khác.
+
 Góp ý, báo lỗi: hoangminhduc.als@gmail.com
 
 ---
