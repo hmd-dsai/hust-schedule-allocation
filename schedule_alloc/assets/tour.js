@@ -144,9 +144,10 @@ function tourFrame(t) {
 }
 
 // Starts on this browser's first visit, and when Hướng dẫn was clicked (data.tour counts the clicks).
+// Not by itself on a shared schedule, which can't be changed: on the first visit to an own one.
 function tourUpdate(data) {
   let first = false;
-  try {
+  if (!data.viewing) try {
     if (!localStorage.getItem('guide-seen')) {
       localStorage.setItem('guide-seen', '1');
       first = true;
